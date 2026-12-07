@@ -1,0 +1,18 @@
+# Excluye dependencias y compilaciones generadas fuera del contenedor.
+node_modules
+dist
+dist-ssr
+coverage
+
+# Omite el historial de Git, el Hito 1 y archivos locales.
+.git
+old
+.env*
+**/.env*
+.npmrc
+**/.npmrc
+.aws
+.agents
+.codex
+.DS_Store
+*.log

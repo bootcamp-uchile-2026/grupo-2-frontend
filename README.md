@@ -21,11 +21,13 @@ El catálogo consulta `GET /products` en el backend compartido. Envía `category
 
 Las tarjetas del catálogo y las fichas abiertas desde él muestran fotos locales por producto. Cuando no hay una foto asignada, se elige una referencia de la misma categoría y se marca como ilustrativa. El registro de fotografías de referencia está en [scripts/product-photo-sources.json](scripts/product-photo-sources.json).
 
-| Variable                | Valor por defecto                                                 | Uso                                                                                                                                  |
-| ----------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `VITE_PRODUCTS_API_URL` | `/api` en producción, `http://159.112.150.143:3004` en desarrollo | URL base de `GET /products`. Si se define `VITE_API_URL`, hereda ese valor salvo que se configure una URL específica para productos. |
-| `VITE_API_URL`          | `/api`                                                            | URL base del cliente de API. En desarrollo, Vite redirige `/api` a la API simulada.                                                  |
-| `API_PORT`              | `3100`                                                            | Puerto de la API simulada y destino del proxy de desarrollo.                                                                         |
+| Variable                | Valor por defecto                                                 | Uso                                                                                                                                      |
+| ----------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_PRODUCTS_API_URL` | `/api` en producción, `http://159.112.150.143:3004` en desarrollo | URL base de `GET /products`. Si se define `VITE_API_URL`, hereda ese valor salvo que se configure una URL específica para productos.     |
+| `VITE_API_URL`          | `/api`                                                            | URL base del cliente de API. En desarrollo, Vite envía el inicio de sesión al backend compartido y el resto de `/api` a la API simulada. |
+| `API_PORT`              | `3100`                                                            | Puerto de la API simulada.                                                                                                               |
+
+El formulario envía las credenciales con `POST /api/auth/login`. Vite quita el prefijo `/api` y reenvía la solicitud a `AUTH_API_UPSTREAM` (por defecto, `http://159.112.150.143:3004`). Esa variable se configura en el entorno que inicia Vite. Usa un upstream HTTPS para enviar credenciales reales.
 
 Para usar el catálogo simulado cuando el backend compartido no esté disponible, crea un archivo `.env.local` con esta línea y reinicia Vite.
 

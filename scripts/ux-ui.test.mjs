@@ -187,7 +187,7 @@ test('Mis compras no muestra pedidos de otra cuenta', () => {
 
 test('Recuperación ofrece un formulario de correo y retorno al acceso', () => {
   const html = render(Recovery, '/recuperar-cuenta');
-  assert.match(html, /Recupera tu cuenta/);
+  assert.match(html, /Recupera tu contraseña/);
   assert.match(html, /type="email" required/);
   assert.match(html, /Volver a iniciar sesión/);
 });
@@ -337,6 +337,42 @@ test('GET /categories pagina desde 0 y GET /categories/:id responde 404 si no ex
   await assert.rejects(
     getCategories({ size: 500 }),
     (error) => error instanceof ApiError && error.status === 400,
+  );
+});
+
+test('login envía correo normalizado y contraseña intacta mediante fetch', async (t) => {
+  const response = {
+    access_token: 'jwt-de-prueba',
+    user: { id: 42, role: 'CUSTOMER' },
+  };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json(response, { status: 201 }),
+  );
+
+  assert.deepEqual(
+    await login(' Cliente@Ejemplo.test ', ' Clave de prueba 123 '),
+    response,
+  );
+  assert.equal(fetchMock.mock.callCount(), 1);
+  const [url, options] = fetchMock.mock.calls[0].arguments;
+  assert.equal(url, `http://localhost:${apiPort}/auth/login`);
+  assert.equal(options.method, 'POST');
+  assert.equal(options.headers['Content-Type'], 'application/json');
+  assert.deepEqual(JSON.parse(options.body), {
+    email: 'cliente@ejemplo.test',
+    password: ' Clave de prueba 123 ',
+  });
+});
+
+test('login informa un fallo de red sin exponer detalles internos', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new TypeError('Network error');
+  });
+
+  await assert.rejects(
+    login('cliente@ejemplo.test', 'clave-de-prueba'),
+    (error) => error instanceof ApiError &&
+      error.status === 0 &&
+      /No pudimos conectar/.test(error.message),
   );
 });
 

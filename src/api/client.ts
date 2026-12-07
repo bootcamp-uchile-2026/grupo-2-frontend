@@ -191,6 +191,8 @@ export async function login(email: string, password: string) {
   try {
     return await request<LoginResponse>('/auth/login', {
       method: 'POST',
+      cache: 'no-store',
+      redirect: 'error',
       body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     });
   } catch (cause) {

@@ -17,7 +17,7 @@ export type Profile = {
   producerId?: number | null;
 };
 
-export type AccountRecord = Profile & { passwordHash: string; salt: string };
+export type AccountRecord = Profile & { passwordHash?: string; salt?: string };
 
 export type Order = {
   id: string;

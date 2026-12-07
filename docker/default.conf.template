@@ -1,0 +1,34 @@
+server {
+    # Escucha en un puerto que puede usar un proceso sin privilegios.
+    listen 8080;
+    server_name _;
+
+    # Sirve el resultado de Vite y permite comprimir los tipos de texto principales.
+    root /usr/share/nginx/html;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Reenvía la API al backend y quita el prefijo /api/, igual que Netlify.
+    location /api/ {
+        proxy_pass ${API_UPSTREAM}/;
+        proxy_ssl_server_name on;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Los archivos de Vite en /assets/ llevan un hash y se pueden cachear.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # Revalida el HTML para que el navegador detecte cada despliegue.
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+
+    # Entrega index.html al entrar directamente en una ruta de React Router.
+    location / {
+        try_files $uri /index.html;
+    }
+}
