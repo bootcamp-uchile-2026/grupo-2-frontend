@@ -44,8 +44,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const { access_token: accessToken, user: authenticated } =
         await loginRequest(normalized, password);
 
-      // Se guarda una copia local para que perfil, pedidos y cambio de contraseña sigan funcionando.
-      const salt = crypto.randomUUID();
+      // Conserva el perfil local sin guardar las credenciales del backend.
+      const savedProfile = local && publicProfile(local);
       // Se conserva el id y los cambios de perfil hechos en este navegador (pedidos y puntos dependen de ellos).
       const record: AccountRecord = {
         name: authenticated.firstName,
@@ -54,14 +54,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         rut: '',
         address: '',
         points: 0,
-        ...local,
+        ...savedProfile,
         id: local?.id ?? String(authenticated.id),
         email: normalized,
         role: authenticated.role,
         customerId: authenticated.customerId,
         producerId: authenticated.producerId,
-        salt,
-        passwordHash: await passwordHash(password, salt),
       };
 
       localStorage.setItem(
@@ -82,6 +80,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       if (
         !local ||
         local.provider ||
+        local.role ||
+        !local.salt ||
+        !local.passwordHash ||
         (await passwordHash(password, local.salt)) !== local.passwordHash
       )
         throw cause;
@@ -205,6 +206,8 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
     if (
       !record ||
+      record.role ||
+      !record.salt ||
       (await passwordHash(current, record.salt)) !== record.passwordHash
     )
       throw new Error('La contraseña actual es incorrecta.');
@@ -215,7 +218,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   async function recover(email: string, next: string) {
 
     const record = readStored<AccountRecord[]>('eco-accounts', []).find(
-      (account) => account.email === email.trim().toLowerCase() && !account.provider,
+      (account) => account.email === email.trim().toLowerCase() &&
+        !account.provider &&
+        !account.role,
     );
 
     if (!record)

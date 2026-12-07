@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAccount, demoCredentials, passwordValid } from '../store/account';
 import { useCart } from '../store/cart';
+import { ApiError } from '../api/client';
 import { Modal } from './Modal';
 
 export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }: { destination?: string; guest?: boolean; }) {
@@ -30,12 +31,6 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
       return;
     }
 
-    if (creating && password !== data.get('confirm')) {
-      setError('Las contraseñas no coinciden.');
-
-      return;
-    }
-
     setBusy(true);
 
     setError('');
@@ -52,9 +47,13 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
       navigate(destination);
     } catch (cause) {
       setError(
-        cause instanceof Error
-          ? cause.message
-          : 'No pudimos acceder a tu cuenta. Inténtalo nuevamente.',
+        !creating &&
+          cause instanceof ApiError &&
+          (cause.status === 400 || cause.status === 401)
+          ? 'Email o contraseña no corresponden.'
+          : cause instanceof Error
+            ? cause.message
+            : 'No pudimos acceder a tu cuenta. Inténtalo nuevamente.',
       );
     } finally {
       setBusy(false);
@@ -62,31 +61,31 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
   }
 
   return (
-    <>
-      <h1>{creating ? 'Crea tu cuenta' : 'Iniciar Sesión'}</h1>
-      <p>
-        {creating ? 'Es gratis y sencillo' : 'Introduce los datos de la cuenta'}
-      </p>
-      {error && (
-        <div className="form-error" role="alert">
-          <strong>No pudimos continuar</strong>
-          <p>{error}</p>
-        </div>
-      )}
-      <form className="account-form" onSubmit={submit}>
+    <div className="auth-content">
+      {!creating && !guest && <AuthLogo />}
+      <header className="auth-heading">
+        <h1>{creating ? 'Crea tu cuenta' : 'Iniciar Sesión'}</h1>
+        <p>
+          {creating
+            ? 'Es gratis y sencillo'
+            : 'Introduce los datos de la cuenta'}
+        </p>
+      </header>
+      <form className="account-form" key={String(creating)} onSubmit={submit}>
         {creating && (
           <label>
-            Nombre
+            Nombre completo
             <input
               name="name"
               required
-              autoComplete="given-name"
+              autoComplete="name"
               maxLength={80}
+              placeholder="Escribe tu nombre"
             />
           </label>
         )}
         <label>
-          Correo electrónico
+          Correo
           <input
             name="email"
             type="email"
@@ -98,72 +97,86 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
         <label>
           Contraseña
           <input
-            placeholder="Escribe tu contraseña"
             name="password"
             type="password"
             required
+            placeholder="Escribe tu contraseña"
             autoComplete={creating ? 'new-password' : 'current-password'}
-            aria-describedby={creating ? 'password-help' : undefined}
           />
         </label>
-        {creating && (
-          <>
-            <small id="password-help">
-              Al menos 8 caracteres, una letra y un número.
-            </small>
-            <label>
-              Repite tu contraseña
-              <input
-                name="confirm"
-                type="password"
-                required
-                autoComplete="new-password"
-              />
-            </label>
-          </>
+        {creating ? (
+          <label className="auth-consent">
+            <input type="checkbox" required />
+            <span>
+              Al crear una cuenta, aceptas los{' '}
+              <strong>Términos y condiciones</strong>, y nuestra{' '}
+              <strong>Política de privacidad.</strong>
+            </span>
+          </label>
+        ) : (
+          <Link
+            className="text-link"
+            to={`/recuperar-cuenta?continuar=${encodeURIComponent(destination)}`}
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
         )}
-        <button className="btn" disabled={busy} type="submit">
+        {error && (
+          <p className="auth-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button className="btn auth-submit" disabled={busy} type="submit">
           {busy ? 'Procesando…' : creating ? 'Crear cuenta' : 'Ingresar'}
         </button>
       </form>
-      <Link
-        className="text-link"
-        to={`/recuperar-cuenta?continuar=${encodeURIComponent(destination)}`}
-      >
-        ¿Olvidaste tu contraseña?
-      </Link>
-      <div className="auth-divider">
-        <span>o hazlo a través de otras cuentas</span>
-      </div>
-      <div className="social-login">
-        {['Google', 'Apple', 'Facebook'].map((name) => (
-          <button
-            key={name}
-            className="btn outline"
-            onClick={() => setProvider(name)}
-          >
-            <img
-              src={`/img/figma/login-${name === 'Google' ? 'imgSearch1' : name === 'Apple' ? 'imgVector' : 'imgVector1'}.svg`}
-              alt={name}
-            />
-          </button>
-        ))}
+      <div className="auth-social">
+        <div className="auth-divider">
+          <span className="auth-divider-line">
+            <img src="/img/figma/login-imgLine52.svg" alt="" />
+          </span>
+          <span>o hazlo a través de otras cuentas</span>
+          <span className="auth-divider-line">
+            <img src="/img/figma/login-imgLine53.svg" alt="" />
+          </span>
+        </div>
+        <div className="social-login">
+          {['Google', 'Apple', 'Facebook'].map((name) => (
+            <button
+              key={name}
+              className="btn outline"
+              type="button"
+              onClick={() => setProvider(name)}
+            >
+              <img
+                src={`/img/figma/login-${name === 'Google' ? 'imgSearch1' : name === 'Apple' ? 'imgVector' : 'imgVector1'}.svg`}
+                alt={name}
+              />
+            </button>
+          ))}
+        </div>
       </div>
       <div className="auth-secondary-actions">
-        <button
-          className="text-link"
-          onClick={() => {
+        <div>
+          {creating ? '¿Ya tienes una cuenta?' : '¿No tienes una cuenta?'}{' '}
+          <button
+            className="text-link"
+            type="button"
+            disabled={busy}
+            onClick={() => {
 
-            setCreating(!creating);
+              setCreating(!creating);
 
-            setError('');
-          }}
-        >
-          {creating ? 'Ya tengo una cuenta' : 'Crear una cuenta'}
-        </button>
+              setError('');
+            }}
+          >
+            {creating ? 'Inicia sesión' : 'Regístrate'}
+          </button>
+        </div>
         {guest && (
           <button
             className="btn secondary"
+            type="button"
             onClick={() => navigate('/checkout')}
           >
             Continuar como invitado
@@ -209,6 +222,18 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
           </div>
         </Modal>
       )}
-    </>
+    </div>
+  );
+}
+
+export function AuthLogo() {
+
+  return (
+    <div className="auth-logo">
+      <img
+        src="/img/figma/login-imgLogoCompletoBuenOrigen3.png"
+        alt="Buen Origen"
+      />
+    </div>
   );
 }
