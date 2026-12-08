@@ -40,19 +40,28 @@ function send(res, status, body) {
 function integer(params, name, fallback, min, max = Infinity) {
   const raw = params.get(name);
 
-  if (raw === null || raw === '') return fallback;
+  if (raw === null || raw === '') {
+    return fallback;
+  }
 
   const value = Number(raw);
   const errors = [];
 
-  if (!Number.isInteger(value))
+  if (!Number.isInteger(value)) {
     errors.push(`${name} must be an integer number`);
+  }
 
-  if (value < min) errors.push(`${name} must not be less than ${min}`);
+  if (value < min) {
+    errors.push(`${name} must not be less than ${min}`);
+  }
 
-  if (value > max) errors.push(`${name} must not be greater than ${max}`);
+  if (value > max) {
+    errors.push(`${name} must not be greater than ${max}`);
+  }
 
-  if (errors.length) throw badRequest(errors);
+  if (errors.length) {
+    throw badRequest(errors);
+  }
 
   return value;
 }
@@ -63,13 +72,15 @@ function paginate(items, params, sortFields) {
   const sortBy = params.get('sortBy') ?? 'id';
   const sortDirection = params.get('sortDirection') ?? 'ASC';
 
-  if (!['ASC', 'DESC'].includes(sortDirection))
+  if (!['ASC', 'DESC'].includes(sortDirection)) {
     throw badRequest([
       'sortDirection must be one of the following values: ASC, DESC',
     ]);
+  }
 
-  if (!sortFields.includes(sortBy))
+  if (!sortFields.includes(sortBy)) {
     throw badRequest('Campo de ordenamiento inválido.');
+  }
 
   const direction = sortDirection === 'ASC' ? 1 : -1;
   const sorted = items.toSorted((a, b) => {
@@ -114,15 +125,19 @@ function listProducts(params) {
 function findCategory(raw) {
   const id = Number(raw);
 
-  if (!/^-?\d+$/.test(raw))
+  if (!/^-?\d+$/.test(raw)) {
     throw badRequest('Validation failed (numeric string is expected)');
+  }
 
-  if (id <= 0)
+  if (id <= 0) {
     throw badRequest('El identificador debe ser un número entero positivo.');
+  }
 
   const category = db.categories.find((item) => item.id === id);
 
-  if (!category) throw new HttpError(404, 'Categoría no encontrada');
+  if (!category) {
+    throw new HttpError(404, 'Categoría no encontrada');
+  }
 
   return category;
 }
@@ -143,22 +158,24 @@ async function login(req) {
   const body = await readJson(req);
   const errors = [];
 
-  if (
-    typeof body.email !== 'string' ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())
-  )
+  if (typeof body.email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email.trim())) {
     errors.push('email must be an email');
+  }
 
-  if (typeof body.password !== 'string' || !body.password)
+  if (typeof body.password !== 'string' || !body.password) {
     errors.push('password should not be empty');
+  }
 
-  if (errors.length) throw badRequest(errors);
+  if (errors.length) {
+    throw badRequest(errors);
+  }
 
   const email = body.email.trim().toLowerCase();
   const user = db.users.find((account) => account.email === email);
 
-  if (!user || !user.isActive || user.password !== body.password)
+  if (!user || !user.isActive || user.password !== body.password) {
     throw new HttpError(401, 'Credenciales inválidas', 'Unauthorized');
+  }
 
   const { password: _password, isActive: _isActive, ...profile } = user;
 
@@ -169,19 +186,23 @@ async function route(req) {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
-  if (req.method === 'GET' && path === '/products')
+  if (req.method === 'GET' && path === '/products') {
     return [200, listProducts(url.searchParams)];
+  }
 
-  if (req.method === 'GET' && path === '/categories')
+  if (req.method === 'GET' && path === '/categories') {
     return [200, paginate(db.categories, url.searchParams, categorySortFields)];
+  }
 
   const category = path.match(/^\/categories\/([^/]+)$/);
 
-  if (req.method === 'GET' && category)
+  if (req.method === 'GET' && category) {
     return [200, findCategory(decodeURIComponent(category[1]))];
+  }
 
-  if (req.method === 'POST' && path === '/auth/login')
+  if (req.method === 'POST' && path === '/auth/login') {
     return [201, await login(req)];
+  }
 
   throw new HttpError(404, `Cannot ${req.method} ${url.pathname}`, 'Not Found');
 }
@@ -202,15 +223,18 @@ export function startApi(port = Number(process.env.API_PORT ?? 3100)) {
       'GET,HEAD,PUT,PATCH,POST,DELETE',
     );
 
-    if (req.method === 'OPTIONS') return void res.writeHead(204).end();
+    if (req.method === 'OPTIONS') {
+      return void res.writeHead(204).end();
+    }
 
     try {
       const [status, body] = await route(req);
 
       send(res, status, body);
     } catch (error) {
-      if (error instanceof HttpError)
+      if (error instanceof HttpError) {
         return send(res, error.body.statusCode, error.body);
+      }
 
       console.error(error);
 
@@ -220,7 +244,9 @@ export function startApi(port = Number(process.env.API_PORT ?? 3100)) {
 
   return new Promise((resolve, reject) => {
     server.once('error', (error) => {
-      if (error.code !== 'EADDRINUSE') return reject(error);
+      if (error.code !== 'EADDRINUSE') {
+        return reject(error);
+      }
 
       console.log(`API simulada ya activa en http://localhost:${port}`);
 
@@ -240,5 +266,6 @@ export function startApi(port = Number(process.env.API_PORT ?? 3100)) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await startApi();
+}

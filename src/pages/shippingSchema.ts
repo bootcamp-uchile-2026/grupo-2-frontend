@@ -4,7 +4,9 @@ function validRut(value: string) {
 
   const rut = value.replace(/[.\s-]/g, '').toUpperCase();
 
-  if (!/^\d{7,8}[\dK]$/.test(rut)) return false;
+  if (!/^\d{7,8}[\dK]$/.test(rut)) {
+    return false;
+  }
 
   let sum = 0;
   let multiplier = 2;

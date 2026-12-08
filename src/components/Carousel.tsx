@@ -53,7 +53,9 @@ export function Carousel({ kind, desktopCount, gap, children }: Props) {
 
   useEffect(() => {
 
-    if (!offer || paused) return;
+    if (!offer || paused) {
+      return;
+    }
 
     const timer = setInterval(() => setPage((p) => (p + 1) % count), 4500);
 
@@ -64,35 +66,43 @@ export function Carousel({ kind, desktopCount, gap, children }: Props) {
 
     return Children.map(nodes, (node, index) => {
 
-      if (!isValidElement<Record<string, unknown>>(node)) return node;
+      if (!isValidElement<Record<string, unknown>>(node)) {
+        return node;
+      }
 
       const props = node.props;
       const cls = String(props.className || '');
       const extra: Record<string, unknown> = {};
 
-      if (cls.split(' ').includes(`${kind}-track`))
+      if (cls.split(' ').includes(`${kind}-track`)) {
         extra.style = {
           transform: offer
             ? `translateX(-${current * 100}%)`
             : `translateX(-${current * (viewport + gap)}px)`,
         };
+      }
 
       if (cls.includes(offer ? 'carousel-arrow prev' : `${kind}-prev`)) {
         extra.onClick = () => move(-1);
 
-        if (!offer) extra.disabled = current === 0;
+        if (!offer) {
+          extra.disabled = current === 0;
+        }
       }
 
       if (cls.includes(offer ? 'carousel-arrow next' : `${kind}-next`)) {
         extra.onClick = () => move(1);
 
-        if (!offer) extra.disabled = current === max;
+        if (!offer) {
+          extra.disabled = current === max;
+        }
       }
 
-      if (cls.includes('offer-slide'))
+      if (cls.includes('offer-slide')) {
         extra.className = `offer-slide${index === current ? ' active' : ''}`;
+      }
 
-      if (cls === 'carousel-dots')
+      if (cls === 'carousel-dots') {
         return cloneElement(
           node,
           {},
@@ -107,6 +117,7 @@ export function Carousel({ kind, desktopCount, gap, children }: Props) {
               : dot,
           ),
         );
+      }
 
       return cloneElement(node, extra, decorate(props.children as ReactNode));
     });
@@ -122,7 +133,9 @@ export function Carousel({ kind, desktopCount, gap, children }: Props) {
       onFocus={() => setPaused(true)}
       onBlur={(e) => {
 
-        if (!e.currentTarget.contains(e.relatedTarget)) setPaused(false);
+        if (!e.currentTarget.contains(e.relatedTarget)) {
+          setPaused(false);
+        }
       }}
       onKeyDown={(e) => {
 
@@ -142,7 +155,9 @@ export function Carousel({ kind, desktopCount, gap, children }: Props) {
 
         const distance = e.changedTouches[0].clientX - touch.current;
 
-        if (Math.abs(distance) > 45) move(distance < 0 ? 1 : -1);
+        if (Math.abs(distance) > 45) {
+          move(distance < 0 ? 1 : -1);
+        }
 
         setPaused(false);
       }}

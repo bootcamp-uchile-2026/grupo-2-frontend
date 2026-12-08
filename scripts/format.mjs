@@ -22,7 +22,9 @@ async function singleLineImports(text, filename) {
   );
 
   for (const statement of [...source.statements].reverse()) {
-    if (!ts.isImportDeclaration(statement)) continue;
+    if (!ts.isImportDeclaration(statement)) {
+      continue;
+    }
 
     const start = statement.getStart(source);
     const declaration = text.slice(start, statement.end);
@@ -40,6 +42,39 @@ async function singleLineImports(text, filename) {
   return text;
 }
 
+function addConditionalBraces(text, filename) {
+  const source = ts.createSourceFile(
+    filename,
+    text,
+    ts.ScriptTarget.Latest,
+    true,
+  );
+  const insertions = [];
+
+  function wrap(statement) {
+    if (!ts.isBlock(statement)) {
+      insertions.push([statement.getStart(source), '{ ']);
+      insertions.push([statement.end, ' }']);
+    }
+  }
+
+  function visit(node) {
+    if (ts.isIfStatement(node)) {
+      wrap(node.thenStatement);
+      if (node.elseStatement && !ts.isIfStatement(node.elseStatement)) {
+        wrap(node.elseStatement);
+      }
+    }
+    ts.forEachChild(node, visit);
+  }
+
+  visit(source);
+  for (const [offset, value] of insertions.sort((a, b) => b[0] - a[0])) {
+    text = text.slice(0, offset) + value + text.slice(offset);
+  }
+  return text;
+}
+
 function singleLineDeclarations(text, filename) {
   const source = ts.createSourceFile(
     filename,
@@ -50,13 +85,18 @@ function singleLineDeclarations(text, filename) {
   const ranges = [];
 
   function visit(node) {
-    if (ts.isFunctionLike(node) && node.body) {
-      ranges.push([node.getStart(source), node.body.getStart(source)]);
+    if (ts.isIfStatement(node)) {
+      ranges.push([node.getStart(source), node.thenStatement.getStart(source)]);
+    } else if (ts.isFunctionLike(node)) {
+      const end = node.body?.getStart(source) ?? node.end;
+      ranges.push([node.getStart(source), end, Boolean(node.body)]);
     } else if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) {
       const brace = node
         .getChildren(source)
         .find((child) => child.kind === ts.SyntaxKind.OpenBraceToken);
-      if (brace) ranges.push([node.getStart(source), brace.getStart(source)]);
+      if (brace) {
+        ranges.push([node.getStart(source), brace.getStart(source)]);
+      }
     }
     ts.forEachChild(node, visit);
   }
@@ -69,7 +109,9 @@ function singleLineDeclarations(text, filename) {
       ),
   );
 
-  for (const [start, end] of headers.sort((a, b) => b[0] - a[0])) {
+  for (const [start, end, beforeBody = true] of headers.sort(
+    (a, b) => b[0] - a[0],
+  )) {
     const header = text.slice(start, end);
     const scanner = ts.createScanner(
       ts.ScriptTarget.Latest,
@@ -82,8 +124,9 @@ function singleLineDeclarations(text, filename) {
     let token;
 
     while ((token = scanner.scan()) !== ts.SyntaxKind.EndOfFileToken) {
-      if (token === ts.SyntaxKind.SingleLineCommentTrivia)
+      if (token === ts.SyntaxKind.SingleLineCommentTrivia) {
         hasLineComment = true;
+      }
       compact +=
         token === ts.SyntaxKind.WhitespaceTrivia ||
         token === ts.SyntaxKind.NewLineTrivia
@@ -92,7 +135,9 @@ function singleLineDeclarations(text, filename) {
     }
 
     // Preserve comments and literal contents rather than changing their meaning.
-    if (hasLineComment || /[\r\n]/.test(compact)) continue;
+    if (hasLineComment || /[\r\n]/.test(compact)) {
+      continue;
+    }
     const tokens = ts.createScanner(
       ts.ScriptTarget.Latest,
       false,
@@ -104,7 +149,12 @@ function singleLineDeclarations(text, filename) {
       normalized +=
         token === ts.SyntaxKind.WhitespaceTrivia ? ' ' : tokens.getTokenText();
     }
-    text = text.slice(0, start) + normalized.trimEnd() + ' ' + text.slice(end);
+    const trimmed = normalized.trimEnd();
+    const compactHeader = trimmed.startsWith('if (')
+      ? trimmed.replace(/^if \( /, 'if (').replace(/ \)$/, ')')
+      : trimmed;
+    const separator = beforeBody ? ' ' : '';
+    text = text.slice(0, start) + compactHeader + separator + text.slice(end);
   }
 
   return text;
@@ -144,11 +194,7 @@ function separateSections(text, filename) {
       const statements = node.statements;
 
       // A blank line inside components and methods introduces their body.
-      if (
-        ts.isBlock(node) &&
-        ts.isFunctionLike(node.parent) &&
-        statements.length
-      ) {
+      if (ts.isBlock(node) && ts.isFunctionLike(node.parent) && statements.length) {
         blankBefore(statements[0], node.getStart(source) + 1);
       }
 
@@ -180,7 +226,9 @@ async function formatDirectory(directory) {
   let failures = 0;
 
   for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
-    if (ignored.has(entry.name)) continue;
+    if (ignored.has(entry.name)) {
+      continue;
+    }
 
     const filename = path.join(directory, entry.name);
 
@@ -193,11 +241,17 @@ async function formatDirectory(directory) {
       ignorePath: '.prettierignore',
     });
 
-    if (info.ignored || !info.inferredParser) continue;
+    if (info.ignored || !info.inferredParser) {
+      continue;
+    }
 
     const original = await fs.readFile(filename, 'utf8');
     const config = await prettier.resolveConfig(filename);
-    let formatted = await prettier.format(original, {
+    const isJavaScript = /\.(?:[cm]?[jt]sx?)$/.test(filename);
+    const withBraces = isJavaScript
+      ? addConditionalBraces(original, filename)
+      : original;
+    let formatted = await prettier.format(withBraces, {
       ...config,
       filepath: filename,
     });
@@ -206,12 +260,14 @@ async function formatDirectory(directory) {
       formatted = separateSections(formatted, filename);
     }
 
-    if (/\.(?:[cm]?[jt]sx?)$/.test(filename)) {
+    if (isJavaScript) {
       formatted = await singleLineImports(formatted, filename);
       formatted = singleLineDeclarations(formatted, filename);
     }
 
-    if (original === formatted) continue;
+    if (original === formatted) {
+      continue;
+    }
 
     if (check) {
       console.error(`Formato pendiente: ${filename}`);

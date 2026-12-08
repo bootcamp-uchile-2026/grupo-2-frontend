@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { AccountContext, readStored, passwordHash, passwordValid } from './account';
-import { ApiError, login as loginRequest } from '../api/client';
+import { ApiError, createCustomer, getCustomerGreenPoints, login as loginRequest } from '../api/client';
 import type { AccountRecord, Profile, Order } from './account';
 
 function publicProfile(record: AccountRecord): Profile {
@@ -44,22 +44,31 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       const { access_token: accessToken, user: authenticated } =
         await loginRequest(normalized, password);
 
-      // Conserva el perfil local sin guardar las credenciales del backend.
-      const savedProfile = local && publicProfile(local);
+      // Se guarda una copia local para que perfil, pedidos y cambio de contraseña sigan funcionando.
+      const salt = crypto.randomUUID();
       // Se conserva el id y los cambios de perfil hechos en este navegador (pedidos y puntos dependen de ellos).
+      const greenPoints =
+        authenticated.customerId == null
+          ? undefined
+          : await getCustomerGreenPoints(
+              authenticated.customerId,
+              accessToken,
+            ).catch(() => undefined);
       const record: AccountRecord = {
         name: authenticated.firstName,
         lastName: authenticated.lastName ?? '',
         phone: '',
         rut: '',
         address: '',
-        points: 0,
-        ...savedProfile,
+        ...local,
+        points: greenPoints ?? local?.points ?? 0,
         id: local?.id ?? String(authenticated.id),
         email: normalized,
         role: authenticated.role,
         customerId: authenticated.customerId,
         producerId: authenticated.producerId,
+        salt,
+        passwordHash: await passwordHash(password, salt),
       };
 
       localStorage.setItem(
@@ -74,55 +83,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
       return startSession(record);
     } catch (cause) {
-      // El registro aún no existe en la API: las cuentas creadas en este navegador se validan localmente.
-      if (!(cause instanceof ApiError) || cause.status !== 401) throw cause;
-
-      if (
-        !local ||
-        local.provider ||
-        local.role ||
-        !local.salt ||
-        !local.passwordHash ||
-        (await passwordHash(password, local.salt)) !== local.passwordHash
-      )
+      // Las cuentas del prototipo creadas antes del registro REST siguen siendo locales.
+      if (!(cause instanceof ApiError) || cause.status !== 401) {
         throw cause;
+      }
+
+      if (!local || local.provider || local.role || (await passwordHash(password, local.salt)) !== local.passwordHash) {
+        throw cause;
+      }
 
       return startSession(local);
     }
-  }
-
-  async function register(name: string, email: string, password: string) {
-
-    if (!passwordValid(password))
-      throw new Error(
-        'Contraseña inválida. Usa al menos 8 caracteres, una letra y un número.',
-      );
-
-    const accounts = readStored<AccountRecord[]>('eco-accounts', []);
-    const normalized = email.trim().toLowerCase();
-
-    if (accounts.some((account) => account.email === normalized))
-      throw new Error(
-        'Ya existe una cuenta con este correo. Inicia sesión o recupera tu cuenta.',
-      );
-
-    const salt = crypto.randomUUID();
-    const record: AccountRecord = {
-      id: crypto.randomUUID(),
-      name: name.trim(),
-      lastName: '',
-      email: normalized,
-      phone: '',
-      rut: '',
-      address: '',
-      points: 0,
-      salt,
-      passwordHash: await passwordHash(password, salt),
-    };
-
-    localStorage.setItem('eco-accounts', JSON.stringify([...accounts, record]));
-
-    return startSession(record);
   }
 
   function socialLogin(provider: string) {
@@ -144,11 +115,12 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       passwordHash: '',
     };
 
-    if (!accounts.some((account) => account.id === record.id))
+    if (!accounts.some((account) => account.id === record.id)) {
       localStorage.setItem(
         'eco-accounts',
         JSON.stringify([...accounts, record]),
       );
+    }
 
     startSession(record);
   }
@@ -164,7 +136,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   function updateProfile(values: Partial<Profile>) {
 
-    if (!user) return;
+    if (!user) {
+      return;
+    }
 
     const updated = { ...user, ...values, id: user.id, email: user.email };
     const accounts = readStored<AccountRecord[]>('eco-accounts', []).map(
@@ -178,10 +152,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   async function replacePassword(id: string, next: string) {
 
-    if (!passwordValid(next))
+    if (!passwordValid(next)) {
       throw new Error(
         'Contraseña inválida. Usa al menos 8 caracteres, una letra y un número.',
       );
+    }
 
     const accounts = readStored<AccountRecord[]>('eco-accounts', []);
     const salt = crypto.randomUUID();
@@ -204,13 +179,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       (account) => account.id === user?.id,
     );
 
-    if (
-      !record ||
-      record.role ||
-      !record.salt ||
-      (await passwordHash(current, record.salt)) !== record.passwordHash
-    )
+    if (!record || (await passwordHash(current, record.salt)) !== record.passwordHash) {
       throw new Error('La contraseña actual es incorrecta.');
+    }
 
     await replacePassword(record.id, next);
   }
@@ -223,10 +194,11 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         !account.role,
     );
 
-    if (!record)
+    if (!record) {
       throw new Error(
         'No encontramos una cuenta con ese correo. Revisa tus datos o crea una cuenta.',
       );
+    }
 
     await replacePassword(record.id, next);
   }
@@ -239,7 +211,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
     setOrders(updated);
 
-    if (user)
+    if (user) {
       updateProfile({
         points:
           Math.max(
@@ -247,6 +219,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
             user.points - (order.payment === 'Puntos Verdes' ? order.total : 0),
           ) + order.points,
       });
+    }
   }
 
   return (
@@ -255,7 +228,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         user,
         orders,
         login,
-        register,
+        register: createCustomer,
         socialLogin,
         logout,
         updateProfile,

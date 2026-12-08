@@ -19,7 +19,9 @@ await fs.mkdir(directory, { recursive: true });
 
 await Promise.all(
   photos.map(async (photo) => {
-    if (photo.generated || process.argv.includes('--manifest-only')) return;
+    if (photo.generated || process.argv.includes('--manifest-only')) {
+      return;
+    }
 
     const crop = photo.category === 'limpieza-del-hogar' ? 'bottom' : 'center';
 
@@ -30,10 +32,7 @@ await Promise.all(
       { signal: AbortSignal.timeout(45000) },
     );
 
-    if (
-      !response.ok ||
-      !response.headers.get('content-type')?.startsWith('image/')
-    ) {
+    if (!response.ok || !response.headers.get('content-type')?.startsWith('image/')) {
       throw new Error(`${photo.category}: HTTP ${response.status}`);
     }
 

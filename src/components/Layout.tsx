@@ -25,10 +25,12 @@ export function Layout({ layer, setLayer, }: { layer: string; setLayer: (layer: 
 
     document.body.classList.toggle('home-page', location.pathname === '/');
 
-    if (location.hash)
+    if (location.hash) {
       requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView(),
       );
-    else window.scrollTo(0, 0);
+    } else {
+      window.scrollTo(0, 0);
+    }
   }, [location, setLayer]);
 
   return (

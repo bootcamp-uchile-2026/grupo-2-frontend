@@ -879,15 +879,21 @@ export const productLabels = (item: { name: string }) => products.find((product)
 
 export function productAttributes(name: string, declared?: string[]) {
 
-  if (declared) return declared;
+  if (declared) {
+    return declared;
+  }
 
   const featured = findHitoProduct(name);
 
-  if (featured?.attributes) return featured.attributes;
+  if (featured?.attributes) {
+    return featured.attributes;
+  }
 
   const product = products.find((entry) => entry.name === name);
 
-  if (!product) return [];
+  if (!product) {
+    return [];
+  }
 
   const footprint = product.footprint.split(' · ');
 

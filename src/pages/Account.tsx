@@ -77,9 +77,11 @@ export function Account() {
     }
   }
 
-  if (!user) return <Navigate to="/acceso" replace />;
+  if (!user) {
+    return <Navigate to="/acceso?continuar=%2Fmi-cuenta%2Fcompras" replace />;
+  }
 
-  if (!['compras', 'puntos-verdes', 'datos-personales'].includes(section))
+  if (!['compras', 'puntos-verdes', 'datos-personales'].includes(section)) {
     return (
       <EmptyState
         title="Página no encontrada"
@@ -88,6 +90,7 @@ export function Account() {
         action="Ir a mi cuenta"
       />
     );
+  }
 
   return (
     <main className="account-page">

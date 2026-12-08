@@ -15,17 +15,16 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
 
     const field = event.target;
 
-    if (!(
-      field instanceof HTMLInputElement ||
-      field instanceof HTMLSelectElement ||
-      field instanceof HTMLTextAreaElement
-    ))
+    if (!( field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement )) {
       return;
+    }
 
     const isNoNumber = field.id === 'no-street-number';
     const name = isNoNumber ? 'number' : field.name;
 
-    if (!name) return;
+    if (!name) {
+      return;
+    }
 
     touched.current.add(name);
 
@@ -44,7 +43,9 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
       for (const issue of result.error.issues) {
         const key = String(issue.path[0]);
 
-        if (touched.current.has(key)) next[key] ??= issue.message;
+        if (touched.current.has(key)) {
+          next[key] ??= issue.message;
+        }
       }
     }
 
@@ -83,7 +84,9 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
 
         const field = formRef.current?.elements.namedItem(Object.keys(next)[0]);
 
-        if (field instanceof HTMLElement) field.focus();
+        if (field instanceof HTMLElement) {
+          field.focus();
+        }
       });
 
       return;

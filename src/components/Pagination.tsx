@@ -1,6 +1,8 @@
 export function Pagination({ page, pages, onChange, label, }: { page: number; pages: number; onChange: (page: number) => void; label: string; }) {
 
-  if (pages <= 1) return null;
+  if (pages <= 1) {
+    return null;
+  }
 
   return (
     <nav className="pagination" aria-label={label}>

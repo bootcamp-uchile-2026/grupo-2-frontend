@@ -14,9 +14,13 @@ export function Modal({ title, children, onClose, }: { title: string; children: 
 
     function keyboard(event: KeyboardEvent) {
 
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') {
+        onClose();
+      }
 
-      if (event.key !== 'Tab' || !dialog) return;
+      if (event.key !== 'Tab' || !dialog) {
+        return;
+      }
 
       const controls = Array.from(
         dialog.querySelectorAll<HTMLElement>(
@@ -32,17 +36,11 @@ export function Modal({ title, children, onClose, }: { title: string; children: 
         return;
       }
 
-      if (
-        event.shiftKey &&
-        (document.activeElement === first || document.activeElement === dialog)
-      ) {
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === dialog)) {
         event.preventDefault();
 
         last?.focus();
-      } else if (
-        !event.shiftKey &&
-        (document.activeElement === last || document.activeElement === dialog)
-      ) {
+      } else if (!event.shiftKey && (document.activeElement === last || document.activeElement === dialog)) {
         event.preventDefault();
 
         first.focus();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { categories } from '../../data/categories';
+import { useAccount } from '../../store/account';
 import { selectCartCount, useCart } from '../../store/cart';
 
 export function Header({ openCart }: { openCart: () => void }) {
@@ -9,17 +10,53 @@ export function Header({ openCart }: { openCart: () => void }) {
   const [announcementOpen, setAnnouncementOpen] = useState(true);
   const [categoryMenu, setCategoryMenu] = useState(false);
   const location = useLocation();
+  const { user } = useAccount();
+  const accountPath = user ? '/mi-cuenta/compras' : '/acceso';
+
+  const accessHeader = location.pathname === '/acceso';
+  const compactSearch = Boolean(user) || accessHeader;
+  const iconPath = compactSearch
+    ? '/img/figma/header-signed-'
+    : '/img/figma/header-img';
+  const searchForm = (
+    <form className="header-search" action="/buscar" role="search">
+      <input
+        name="q"
+        type="search"
+        aria-label="Buscar productos"
+        placeholder="Buscar productos"
+        required
+        defaultValue={new URLSearchParams(location.search).get('q') ?? ''}
+        key={location.key}
+      />
+      <button type="submit" className="icon-button" aria-label="Buscar">
+        <img src={iconPath + 'IconixtoLinearSearch.svg'} alt="" />
+      </button>
+    </form>
+  );
 
   return (
-    <div className="site-navigation">
+    <div
+      className={
+        user
+          ? 'site-navigation signed-in'
+          : accessHeader
+            ? 'site-navigation access-header'
+            : 'site-navigation'
+      }
+    >
       {announcementOpen && (
         <div className="announcement-bar">
-          <p>¡Regístrate en nuestra web y obtén puntos verdes de bienvenida!</p>
+          <p>
+            {compactSearch
+              ? 'Regístrate con nosotros, ¡regalamos puntos verdes al iniciar sesión!'
+              : '¡Regístrate en nuestra web y obtén puntos verdes de bienvenida!'}
+          </p>
           <button
             aria-label="Cerrar anuncio"
             onClick={() => setAnnouncementOpen(false)}
           >
-            <img src="/img/figma/header-imgIconixtoSolidClose.svg" alt="" />
+            <img src={iconPath + 'IconixtoSolidClose.svg'} alt="" />
           </button>
         </div>
       )}
@@ -27,7 +64,11 @@ export function Header({ openCart }: { openCart: () => void }) {
         <Link className="logo" to="/" aria-label="Buen Origen, inicio">
           <img
             className="figma-brand"
-            src="/img/hito3/logo-white.png"
+            src={
+              compactSearch
+                ? '/img/figma/login-imgLogoCompletoBuenOrigen2.png'
+                : '/img/hito3/logo-white.png'
+            }
             alt="Buen Origen"
           />
         </Link>
@@ -42,7 +83,9 @@ export function Header({ openCart }: { openCart: () => void }) {
             }}
             onKeyDown={(event) => {
 
-              if (event.key === 'Escape') setCategoryMenu(false);
+              if (event.key === 'Escape') {
+                setCategoryMenu(false);
+              }
             }}
           >
             <button
@@ -70,53 +113,87 @@ export function Header({ openCart }: { openCart: () => void }) {
           <Link to="/#blog">Blog</Link>
         </nav>
         <div className="header-actions">
-          <form className="header-search" action="/buscar" role="search">
-            <input
-              name="q"
-              type="search"
-              aria-label="Buscar productos"
-              placeholder="Buscar productos"
-              required
-              defaultValue={new URLSearchParams(location.search).get('q') ?? ''}
-              key={location.key}
-            />
-            <button type="submit" className="icon-button" aria-label="Buscar">
-              <img src="/img/figma/header-imgIconixtoLinearSearch.svg" alt="" />
-            </button>
-          </form>
-          <Link
-            className="icon-button"
-            to="/favoritos"
-            aria-label="Productos favoritos"
-          >
-            <img src="/img/figma/header-imgIconixtoLinearHeart2.svg" alt="" />
-          </Link>
+          {compactSearch ? (
+            <details className="signed-in-search" key={location.key}>
+              <summary className="icon-button" aria-label="Buscar productos">
+                <img src={iconPath + 'IconixtoLinearSearch.svg'} alt="" />
+              </summary>
+              {searchForm}
+            </details>
+          ) : (
+            searchForm
+          )}
+          {user ? (
+            <>
+              <Link
+                className="account-greeting-button"
+                to={accountPath}
+                aria-label="Mi cuenta"
+                aria-current={
+                  location.pathname === accountPath ? 'page' : undefined
+                }
+              >
+                ¡Hola {user.name}!
+              </Link>
+              <Link className="header-points" to="/mi-cuenta/puntos-verdes">
+                <img src={iconPath + 'IconixtoLinearLeaf.svg'} alt="" />
+                <span>
+                  Tienes: {user.points.toLocaleString('es-CL')} Puntos Verdes
+                </span>
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link
+                className="icon-button"
+                to="/favoritos"
+                aria-label="Productos favoritos"
+              >
+                <img
+                  src={
+                    accessHeader
+                      ? '/img/figma/header-access-IconixtoLinearHeart2.svg'
+                      : '/img/figma/header-imgIconixtoLinearHeart2.svg'
+                  }
+                  alt=""
+                />
+              </Link>
+            </>
+          )}
           <button
             type="button"
             className="icon-button cart-trigger"
             aria-label="Carrito"
             onClick={openCart}
           >
-            <img src="/img/figma/header-imgIconixtoLinearCart.svg" alt="" />
+            <img src={iconPath + 'IconixtoLinearCart.svg'} alt="" />
             {count > 0 && <span className="cart-badge">{count}</span>}
           </button>
-          <Link
-            className="icon-button account-trigger"
-            to="/acceso"
-            aria-label="Iniciar sesión"
-            aria-current={location.pathname === '/acceso' ? 'page' : undefined}
-          >
-            <img
-              className="account-default-icon"
-              src="/img/figma/header-imgIconixtoLinearUser.svg"
-              alt=""
-            />
-            <img
-              className="account-active-icon"
-              src="/img/figma/header-imgIconixtoSolidUser.svg"
-              alt=""
-            />
-          </Link>
+          {!user && (
+            <Link
+              className="icon-button account-trigger"
+              to={accountPath}
+              aria-label="Iniciar sesión"
+              aria-current={
+                location.pathname === accountPath ? 'page' : undefined
+              }
+            >
+              <img
+                className="account-default-icon"
+                src={
+                  accessHeader
+                    ? '/img/figma/header-access-IconixtoLinearUser.svg'
+                    : '/img/figma/header-imgIconixtoLinearUser.svg'
+                }
+                alt=""
+              />
+              <img
+                className="account-active-icon"
+                src="/img/figma/header-imgIconixtoSolidUser.svg"
+                alt=""
+              />
+            </Link>
+          )}
         </div>
       </header>
     </div>

@@ -8,7 +8,7 @@ export function Favorites() {
   const names = useFavorites((state) => state.names);
   const saved = products.filter(({ name }) => names.includes(name));
 
-  if (!saved.length)
+  if (!saved.length) {
     return (
       <EmptyState
         title="Aún no tienes favoritos"
@@ -17,6 +17,7 @@ export function Favorites() {
         action="Ver productos"
       />
     );
+  }
 
   return (
     <main className="section">

@@ -43,7 +43,9 @@ function CatalogProductView({ id, name, category, }: { id: number; name: string;
     getAllProducts({ search: name }, controller.signal)
       .then((products) => {
 
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          return;
+        }
 
         setProduct(
           products.find(
@@ -54,33 +56,38 @@ function CatalogProductView({ id, name, category, }: { id: number; name: string;
       })
       .catch((cause) => {
 
-        if (!controller.signal.aborted) setError(cause.message);
+        if (!controller.signal.aborted) {
+          setError(cause.message);
+        }
       });
 
     return () => controller.abort();
   }, [id, name, category]);
 
-  if (error)
+  if (error) {
     return (
       <main className="product-view">
         <p role="alert">{error}</p>
       </main>
     );
+  }
 
-  if (product === undefined)
+  if (product === undefined) {
     return (
       <main className="product-view">
         <p role="status">Cargando producto…</p>
       </main>
     );
+  }
 
-  if (!product)
+  if (!product) {
     return (
       <EmptyState
         title="Producto no encontrado"
         description="Este producto ya no aparece en el catálogo."
       />
     );
+  }
 
   return <ProductView remote={product} />;
 }
@@ -136,7 +143,9 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
 
   function submit() {
 
-    if (!available) return;
+    if (!available) {
+      return;
+    }
 
     if (!color || !size) {
       notify(
@@ -151,7 +160,7 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
       );
 
       navigate('/carrito');
-    } else
+    } else {
       add(
         {
           name,
@@ -164,20 +173,17 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
         },
         qty,
       );
+    }
   }
 
-  if (
-    (!remote &&
-      ((!product && name !== 'Bolsa reutilizable') ||
-        (product && product.department !== category))) ||
-    !selectedCategory
-  )
+  if ((!remote && ((!product && name !== 'Bolsa reutilizable') || (product && product.department !== category))) || !selectedCategory) {
     return (
       <EmptyState
         title="Producto no encontrado"
         description="El producto que buscas no está disponible. Revisa nuestro catálogo para encontrar otra opción."
       />
     );
+  }
 
   return (
     <>
@@ -248,7 +254,9 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
                     const included = attributes.filter((attribute) => productTags.includes(attribute),
                     );
 
-                    if (!included.length) return null;
+                    if (!included.length) {
+                      return null;
+                    }
 
                     return (
                       <div key={group}>
@@ -327,7 +335,9 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
 
                   submit();
 
-                  if (color && size) navigate('/carrito');
+                  if (color && size) {
+                    navigate('/carrito');
+                  }
                 }}
               >
                 Comprar ahora

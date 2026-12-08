@@ -49,11 +49,7 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
       return;
     }
 
-    if (
-      cart.some(
-        (item) => item.size === 'Por elegir' || item.color === 'Por elegir',
-      )
-    ) {
+    if (cart.some( (item) => item.size === 'Por elegir' || item.color === 'Por elegir', )) {
       setError(
         'Antes de pagar, vuelve a la ficha del producto para seleccionar talla y color.',
       );
@@ -63,8 +59,11 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
 
     setError('');
 
-    if (user) navigate('/checkout');
-    else openAuth();
+    if (user) {
+      navigate('/checkout');
+    } else {
+      openAuth();
+    }
   }
 
   return (

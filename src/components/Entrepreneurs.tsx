@@ -46,7 +46,9 @@ export function Entrepreneurs() {
     const viewport = track.current;
     const card = viewport?.querySelector<HTMLElement>('.maker-card');
 
-    if (!viewport || !card) return;
+    if (!viewport || !card) {
+      return;
+    }
 
     const gap = parseFloat(getComputedStyle(viewport).columnGap) || 0;
 
