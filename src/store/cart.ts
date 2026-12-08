@@ -52,7 +52,9 @@ export const cartStore = createStore<CartState>()((set, get) => {
 
       const product = products.find((product) => product.name === item.name);
 
-      if (!product) return item;
+      if (!product) {
+        return item;
+      }
 
       const defaults = quickSelection(product);
 
@@ -117,7 +119,9 @@ saveCart(cartStore.getState().cart);
 
 cartStore.subscribe(({ cart }, previous) => {
 
-  if (cart !== previous.cart) saveCart(cart);
+  if (cart !== previous.cart) {
+    saveCart(cart);
+  }
 });
 
 export function useCart<T>(selector: (state: CartState) => T) {

@@ -1,61 +1,65 @@
 import { useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { AuthForm, AuthLogo } from '../components/AuthForm';
+import type { FormEvent } from 'react';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
+import { AuthForm } from '../components/AuthForm';
 import { useAccount } from '../store/account';
-
-function AccessLayout({ children }: { children: ReactNode }) {
-
-  return (
-    <main className="auth-layout">
-      <div className="auth-forest" role="img" aria-label="Bosque verde" />
-      <div className="auth-page">{children}</div>
-    </main>
-  );
-}
 
 export function Login() {
 
+  const { user } = useAccount();
   const [params] = useSearchParams();
+  const requested = params.get('continuar');
   const destination =
-    params.get('continuar') === '/checkout'
-      ? '/checkout'
-      : '/mi-cuenta/compras';
+    requested === '/checkout' || requested === '/mi-cuenta/compras'
+      ? requested
+      : '/';
+
+  if (user) {
+    return <Navigate to={destination} replace />;
+  }
 
   return (
-    <AccessLayout>
-      <AuthForm destination={destination} />
-    </AccessLayout>
+    <main className="auth-layout login-layout">
+      <div className="auth-forest" role="img" aria-label="Bosque verde" />
+      <div className="account-page auth-page">
+        <div className="login-logo">
+          <img
+            src="/img/figma/login-imgLogoCompletoBuenOrigen3.png"
+            alt="Buen Origen"
+          />
+        </div>
+        <AuthForm destination={destination} />
+      </div>
+    </main>
   );
 }
 
 export function Recovery() {
 
   const [email, setEmail] = useState('');
-  const [stage, setStage] = useState<'email' | 'inbox' | 'password' | 'done'>(
-    'email',
-  );
+  const [stage, setStage] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const { recover } = useAccount();
   const [params] = useSearchParams();
-  const checkout = params.get('continuar') === '/checkout';
-  const loginUrl = checkout ? '/acceso?continuar=%2Fcheckout' : '/acceso';
 
-  function requestRecovery(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
 
     event.preventDefault();
 
-    setEmail(String(new FormData(event.currentTarget).get('email')).trim());
+    const data = new FormData(event.currentTarget);
 
-    setStage('inbox');
-  }
+    setError('');
 
-  function verifyCode(event: FormEvent<HTMLFormElement>) {
+    if (!stage) {
+      setEmail(String(data.get('email')));
 
-    event.preventDefault();
+      setStage(1);
 
-    if (new FormData(event.currentTarget).get('code') !== '123456') {
+      return;
+    }
+
+    if (data.get('code') !== '123456') {
       setError(
         'El código de recuperación es incorrecto. Inténtalo nuevamente.',
       );
@@ -63,19 +67,7 @@ export function Recovery() {
       return;
     }
 
-    setError('');
-
-    setStage('password');
-  }
-
-  async function updatePassword(event: FormEvent<HTMLFormElement>) {
-
-    event.preventDefault();
-
-    const data = new FormData(event.currentTarget);
-    const password = String(data.get('password'));
-
-    if (password !== data.get('confirm')) {
+    if (data.get('password') !== data.get('confirm')) {
       setError('Las contraseñas no coinciden.');
 
       return;
@@ -83,12 +75,10 @@ export function Recovery() {
 
     setBusy(true);
 
-    setError('');
-
     try {
-      await recover(email, password);
+      await recover(email, String(data.get('password')));
 
-      setStage('done');
+      setStage(2);
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -100,139 +90,112 @@ export function Recovery() {
     }
   }
 
-  const feedback = error && (
-    <p className="auth-error" role="alert">
-      {error}
-    </p>
-  );
-
   return (
-    <AccessLayout>
-      <section
-        className={
-          stage === 'inbox' ? 'auth-content auth-inbox' : 'auth-content'
-        }
-      >
-        <AuthLogo />
-        {stage === 'email' && (
+    <main className="auth-layout">
+      <div className="auth-forest" role="img" aria-label="Bosque verde" />
+      <div className="account-page auth-page">
+        <img
+          className="auth-logo"
+          src="/img/figma/login-imgLogoCompletoBuenOrigen3.png"
+          alt="Buen Origen"
+        />
+        <h1>{stage === 2 ? 'Contraseña actualizada' : 'Recupera tu cuenta'}</h1>
+        {stage === 2 ? (
           <>
-            <header className="auth-heading">
-              <h1>Recupera tu contraseña</h1>
-              <p>Ingresa tu correo electrónico para recuperar tu cuenta.</p>
-            </header>
-            <form className="account-form" onSubmit={requestRecovery}>
-              <label>
-                Correo
-                <input
-                  name="email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  defaultValue={email}
-                  placeholder="Escribe tu correo electrónico"
-                />
-              </label>
-              <button className="btn auth-submit">Continuar</button>
-            </form>
+            <p>Ya puedes iniciar sesión con tu nueva contraseña.</p>
+            <Link
+              className="btn"
+              to={`/acceso?continuar=${encodeURIComponent(params.get('continuar') || '')}`}
+            >
+              Volver a iniciar sesión
+            </Link>
           </>
-        )}
-        {stage === 'inbox' && (
+        ) : (
           <>
-            <header className="auth-heading">
-              <h1>Revisa tu correo</h1>
-              <p>
-                En el flujo de recuperación recibirías un enlace en {email}.
+            <p>
+              {stage
+                ? `Ingresa el código de recuperación para ${email}.`
+                : 'Ingresa el correo con el que creaste tu cuenta.'}
+            </p>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
               </p>
-              <p>
-                Esta demostración funciona en el navegador. Usa el código 123456
-                para continuar.
-              </p>
-            </header>
-            <form className="account-form" onSubmit={verifyCode}>
-              <label>
-                Código de recuperación
-                <input
-                  name="code"
-                  required
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                />
-              </label>
-              {feedback}
-              <button className="btn auth-submit">Continuar</button>
-            </form>
-          </>
-        )}
-        {stage === 'password' && (
-          <>
-            <header className="auth-heading">
-              <h1>Crea una nueva contraseña</h1>
-              <p>
-                Ingresa una nueva contraseña para recuperar el acceso a tu
-                cuenta.
-              </p>
-            </header>
-            <form className="account-form" onSubmit={updatePassword}>
-              <label>
-                Nueva contraseña
-                <input
-                  name="password"
-                  type="password"
-                  required
-                  autoComplete="new-password"
-                  placeholder="Ingresa tu nueva contraseña"
-                />
-              </label>
-              <label>
-                Confirmar contraseña
-                <input
-                  name="confirm"
-                  type="password"
-                  required
-                  autoComplete="new-password"
-                  placeholder="Escribe tu nueva contraseña"
-                />
-              </label>
-              {feedback}
-              <button className="btn auth-submit" disabled={busy}>
-                {busy ? 'Actualizando…' : 'Actualizar contraseña'}
+            )}
+            <form className="account-form" onSubmit={submit}>
+              {!stage ? (
+                <label>
+                  Correo electrónico
+                  <input
+                    name="email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                  />
+                </label>
+              ) : (
+                <>
+                  <p className="demo-notice">
+                    Recuperación de demostración: usa el código 123456. Este
+                    prototipo no envía correos.
+                  </p>
+                  <label>
+                    Código de recuperación
+                    <input
+                      name="code"
+                      required
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                    />
+                  </label>
+                  <label>
+                    Nueva contraseña
+                    <input
+                      name="password"
+                      type="password"
+                      required
+                      autoComplete="new-password"
+                    />
+                  </label>
+                  <small>Al menos 8 caracteres, una letra y un número.</small>
+                  <label>
+                    Repite la contraseña
+                    <input
+                      name="confirm"
+                      type="password"
+                      required
+                      autoComplete="new-password"
+                    />
+                  </label>
+                </>
+              )}
+              <button className="btn" disabled={busy}>
+                {busy
+                  ? 'Actualizando…'
+                  : stage
+                    ? 'Actualizar contraseña'
+                    : 'Continuar'}
               </button>
             </form>
+            {stage === 1 && (
+              <button
+                className="text-link"
+                onClick={() => {
+
+                  setStage(0);
+
+                  setError('');
+                }}
+              >
+                Usar otro correo
+              </button>
+            )}
+            <Link className="text-link" to="/acceso">
+              Volver a iniciar sesión
+            </Link>
           </>
         )}
-        {stage === 'done' && (
-          <header className="auth-heading">
-            <h1>Contraseña actualizada</h1>
-            <p>
-              Ya puedes iniciar sesión con tu nueva contraseña en este
-              navegador.
-            </p>
-          </header>
-        )}
-        <div className="auth-secondary-actions">
-          {(stage === 'inbox' || stage === 'password') && (
-            <button
-              className="text-link"
-              type="button"
-              disabled={busy}
-              onClick={() => {
-
-                setError('');
-
-                setStage('email');
-              }}
-            >
-              Usar otro correo
-            </button>
-          )}
-          <Link
-            className={stage === 'done' ? 'btn auth-submit' : 'text-link'}
-            to={loginUrl}
-          >
-            Volver a iniciar sesión
-          </Link>
-        </div>
-      </section>
-    </AccessLayout>
+      </div>
+    </main>
   );
 }

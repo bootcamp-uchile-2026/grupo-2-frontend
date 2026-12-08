@@ -187,7 +187,7 @@ test('Mis compras no muestra pedidos de otra cuenta', () => {
 
 test('Recuperación ofrece un formulario de correo y retorno al acceso', () => {
   const html = render(Recovery, '/recuperar-cuenta');
-  assert.match(html, /Recupera tu contraseña/);
+  assert.match(html, /Recupera tu cuenta/);
   assert.match(html, /type="email" required/);
   assert.match(html, /Volver a iniciar sesión/);
 });
@@ -255,8 +255,14 @@ const { categories, categorySlug } = await server.ssrLoadModule(
   '/src/data/categories.ts',
 );
 
-const { getProducts, getCategories, getCategory, login, ApiError } =
-  await server.ssrLoadModule('/src/api/client.ts');
+const {
+  getProducts,
+  getCategories,
+  getCategory,
+  login,
+  createCustomer,
+  ApiError,
+} = await server.ssrLoadModule('/src/api/client.ts');
 const { CatalogProductCard } = await server.ssrLoadModule(
   '/src/components/CatalogProductCard.tsx',
 );
@@ -340,39 +346,42 @@ test('GET /categories pagina desde 0 y GET /categories/:id responde 404 si no ex
   );
 });
 
-test('login envía correo normalizado y contraseña intacta mediante fetch', async (t) => {
-  const response = {
-    access_token: 'jwt-de-prueba',
-    user: { id: 42, role: 'CUSTOMER' },
+test('POST /customers envía los campos del registro y devuelve el perfil', async (t) => {
+  const profile = { id: 42, firstName: 'Javiera', greenPoints: 0 };
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json(profile, { status: 201 }),
+  );
+  const input = {
+    email: ' Javiera@Ejemplo.test ',
+    firstName: ' Javiera ',
+    password: ' Clave1234! ',
+    privacyAccepted: true,
   };
-  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json(response, { status: 201 }),
-  );
 
-  assert.deepEqual(
-    await login(' Cliente@Ejemplo.test ', ' Clave de prueba 123 '),
-    response,
-  );
+  assert.deepEqual(await createCustomer(input), profile);
   assert.equal(fetchMock.mock.callCount(), 1);
   const [url, options] = fetchMock.mock.calls[0].arguments;
-  assert.equal(url, `http://localhost:${apiPort}/auth/login`);
+  assert.equal(new URL(url).pathname, '/customers');
   assert.equal(options.method, 'POST');
   assert.equal(options.headers['Content-Type'], 'application/json');
   assert.deepEqual(JSON.parse(options.body), {
-    email: 'cliente@ejemplo.test',
-    password: ' Clave de prueba 123 ',
+    ...input,
+    email: 'javiera@ejemplo.test',
+    firstName: 'Javiera',
   });
 });
 
-test('login informa un fallo de red sin exponer detalles internos', async (t) => {
-  t.mock.method(globalThis, 'fetch', async () => {
-    throw new TypeError('Network error');
-  });
+test('POST /customers conserva el 409 cuando el correo ya está registrado', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ message: 'Correo ya registrado' }, { status: 409 }),
+  );
 
   await assert.rejects(
-    login('cliente@ejemplo.test', 'clave-de-prueba'),
-    (error) => error instanceof ApiError &&
-      error.status === 0 &&
-      /No pudimos conectar/.test(error.message),
+    createCustomer({
+      firstName: 'Javiera',
+      email: 'javiera@ejemplo.test',
+      password: 'Clave1234!',
+      privacyAccepted: true,
+    }),
+    (error) => error instanceof ApiError && error.status === 409,
   );
 });
 
@@ -595,6 +604,26 @@ const { Search } = await server.ssrLoadModule('/src/pages/Search.tsx');
 const { Header } = await server.ssrLoadModule(
   '/src/components/Header/Header.tsx',
 );
+test('El ícono de cuenta abre el acceso o Mis compras según la sesión', () => {
+  const props = { openCart: noop };
+  const guest = render(Header, '/', '*', props);
+  assert.match(guest, /aria-label="Iniciar sesión" href="\/acceso"/);
+
+  const signedIn = render(Header, '/', '*', props, {
+    ...account,
+    user: { id: 'cliente-1', name: 'María', points: 30000 },
+  });
+  assert.match(signedIn, /aria-label="Mi cuenta" href="\/mi-cuenta\/compras"/);
+  assert.doesNotMatch(signedIn, /href="\/acceso"/);
+  assert.match(signedIn, /¡Hola María!/);
+  assert.match(
+    signedIn.replace(/<!--.*?-->/g, ''),
+    /Tienes: 30\.000 Puntos Verdes/,
+  );
+  assert.match(signedIn, /href="\/mi-cuenta\/puntos-verdes"/);
+  assert.doesNotMatch(guest, /Tienes:/);
+});
+
 test('El buscador habilitado envía la consulta a resultados', () => {
   const html = render(Header, '/', '*', { openCart: noop });
   assert.match(html, /action="\/buscar"/);

@@ -39,7 +39,9 @@ export function Categories() {
       })
       .catch((cause) => {
 
-        if (!controller.signal.aborted) setError(cause.message);
+        if (!controller.signal.aborted) {
+          setError(cause.message);
+        }
       });
 
     return () => controller.abort();

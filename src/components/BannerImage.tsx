@@ -4,7 +4,9 @@ export function BannerImage({ category, priority = false, }: { category: string;
 
   const photo = bannerImages[category];
 
-  if (!photo) return null;
+  if (!photo) {
+    return null;
+  }
 
   return (
     <img

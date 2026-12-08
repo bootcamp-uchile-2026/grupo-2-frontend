@@ -381,7 +381,9 @@ const tripVariantReferences = new Map<number, string>([
 const photosByCategory = new Map<string, string[]>();
 
 for (const { name, department } of products) {
-  if (!Object.hasOwn(productImages, name)) continue;
+  if (!Object.hasOwn(productImages, name)) {
+    continue;
+  }
 
   const names = photosByCategory.get(department) ?? [];
 
@@ -400,8 +402,9 @@ export function findProductImage( name: string, category?: string, productId?: n
     categoryPhotoReferences.has(name) ||
     (name === 'Polera Trip' && productId === 48);
 
-  if (!variant && !useCategoryPhoto && Object.hasOwn(productImages, name))
+  if (!variant && !useCategoryPhoto && Object.hasOwn(productImages, name)) {
     return productImages[name];
+  }
 
   const categoryPhoto =
     useCategoryPhoto && category ? categoryImages[category] : undefined;
@@ -417,8 +420,11 @@ export function findProductImage( name: string, category?: string, productId?: n
     : (categoryPhoto ??
       (reference ? productImages[reference]?.src : undefined));
 
-  if (src)
+  if (src) {
     return { src, alt: 'Fotografía ilustrativa para ' + name, reference: true };
+  }
 
-  if (Object.hasOwn(productImages, name)) return productImages[name];
+  if (Object.hasOwn(productImages, name)) {
+    return productImages[name];
+  }
 }

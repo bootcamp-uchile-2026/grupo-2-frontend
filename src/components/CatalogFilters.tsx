@@ -151,7 +151,9 @@ export function CatalogFilters({ category, categories, draft, change, selectCate
 
           const variant = key as keyof typeof variants;
 
-          if (options.length < 2) return null;
+          if (options.length < 2) {
+            return null;
+          }
 
           return (
             <fieldset key={key}>
@@ -171,8 +173,11 @@ export function CatalogFilters({ category, categories, draft, change, selectCate
                       aria-pressed={selected}
                       onClick={() => {
 
-                        if (variant === 'colors') toggle(variant, option);
-                        else replace(variant, selected ? '' : option);
+                        if (variant === 'colors') {
+                          toggle(variant, option);
+                        } else {
+                          replace(variant, selected ? '' : option);
+                        }
                       }}
                     >
                       {option}

@@ -24,7 +24,9 @@ function estimatedDelivery() {
   while (days < 5) {
     date.setDate(date.getDate() + 1);
 
-    if (date.getDay() !== 0 && date.getDay() !== 6) days++;
+    if (date.getDay() !== 0 && date.getDay() !== 6) {
+      days++;
+    }
   }
 
   return date.toLocaleDateString('es-CL', {
@@ -62,11 +64,7 @@ export function Checkout() {
       return;
     }
 
-    if (
-      cart.some(
-        (item) => item.size === 'Por elegir' || item.color === 'Por elegir',
-      )
-    ) {
+    if (cart.some( (item) => item.size === 'Por elegir' || item.color === 'Por elegir', )) {
       notify('Elige talla y color en el carrito antes de continuar');
 
       return;
@@ -108,7 +106,9 @@ export function Checkout() {
 
   function pay() {
 
-    if (!pending) return;
+    if (!pending) {
+      return;
+    }
 
     if (decline) {
       setPending(null);
@@ -131,7 +131,7 @@ export function Checkout() {
     setPending(null);
   }
 
-  if (!cart.length && !shipment)
+  if (!cart.length && !shipment) {
     return (
       <main className="checkout-page">
         <Steps active={1} />
@@ -141,6 +141,7 @@ export function Checkout() {
         />
       </main>
     );
+  }
 
   return (
     <div
@@ -243,10 +244,11 @@ export function Checkout() {
                       onChange={() => setCouponMessage('')}
                       onBlur={(event) => {
 
-                        if (event.target.value.trim())
+                        if (event.target.value.trim()) {
                           setCouponMessage(
                             'No hay un cupón válido para esta compra.',
                           );
+                        }
                       }}
                     />
                   </div>

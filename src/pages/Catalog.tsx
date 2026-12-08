@@ -53,14 +53,18 @@ function CatalogView({ category }: { category: string }) {
 
   useEffect(() => {
 
-    if (missing) return;
+    if (missing) {
+      return;
+    }
 
     const controller = new AbortController();
 
     getAllProducts({ categoryId, size, ...sortParams[sort] }, controller.signal)
       .then((products) => {
 
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          return;
+        }
 
         setError('');
 
@@ -68,7 +72,9 @@ function CatalogView({ category }: { category: string }) {
       })
       .catch((cause) => {
 
-        if (!controller.signal.aborted) setError(cause.message);
+        if (!controller.signal.aborted) {
+          setError(cause.message);
+        }
       });
 
     return () => controller.abort();
@@ -111,7 +117,7 @@ function CatalogView({ category }: { category: string }) {
     ) ?? [];
   const visible = filtered.slice(page * size, (page + 1) * size);
 
-  if (missing)
+  if (missing) {
     return (
       <EmptyState
         title="Categoría no encontrada"
@@ -120,6 +126,7 @@ function CatalogView({ category }: { category: string }) {
         action="Ver categorías"
       />
     );
+  }
 
   return (
     <main className="catalog-page">
@@ -182,13 +189,14 @@ function CatalogView({ category }: { category: string }) {
 
                   apply(defaultFilters);
 
-                  if (params.has('ofertas'))
+                  if (params.has('ofertas')) {
                     navigate(
                       category ? '/productos/' + category : '/productos',
                       {
                         replace: true,
                       },
                     );
+                  }
                 }}
               />
             </div>

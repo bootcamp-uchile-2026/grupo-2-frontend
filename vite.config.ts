@@ -2,8 +2,6 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 
-const authUpstream =
-  process.env.AUTH_API_UPSTREAM ?? 'http://159.112.150.143:3004';
 const apiPort = Number(process.env.API_PORT ?? 3100);
 
 // Levanta la API simulada de server/index.mjs, que replica el contrato de grupo-2-backend.
@@ -26,8 +24,8 @@ export default defineConfig({
   plugins: [react(), mockApi()],
   server: {
     proxy: {
-      '/api/auth/login': {
-        target: authUpstream,
+      '^/api/(auth/login|customers(?:/[0-9]+)?)(?:$|\\?)': {
+        target: process.env.AUTH_API_UPSTREAM ?? 'http://159.112.150.143:3004',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },

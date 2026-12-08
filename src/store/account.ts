@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import type { CartItem } from './cart';
+import type { CreateCustomerInput, CustomerResponse } from '../api/client';
 
 export type Profile = {
   id: string;
@@ -78,7 +79,7 @@ export const AccountContext = createContext<null | {
   user: Profile | null;
   orders: Order[];
   login: (email: string, password: string) => Promise<Profile>;
-  register: (name: string, email: string, password: string) => Promise<Profile>;
+  register: (input: CreateCustomerInput) => Promise<CustomerResponse>;
   socialLogin: (provider: string) => void;
   logout: () => void;
   updateProfile: (values: Partial<Profile>) => void;
@@ -91,7 +92,9 @@ export function useAccount() {
 
   const value = useContext(AccountContext);
 
-  if (!value) throw new Error('Falta AccountProvider');
+  if (!value) {
+    throw new Error('Falta AccountProvider');
+  }
 
   return value;
 }

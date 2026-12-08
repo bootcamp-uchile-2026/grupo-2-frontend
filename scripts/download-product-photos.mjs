@@ -22,7 +22,9 @@ async function download() {
     const target = new URL(`${photo.id}.jpg`, directory);
     try {
       try {
-        if ((await fs.stat(target)).size > 1000) continue;
+        if ((await fs.stat(target)).size > 1000) {
+          continue;
+        }
       } catch {
         /* Not downloaded yet. */
       }
@@ -30,11 +32,16 @@ async function download() {
         `https://images.pexels.com/photos/${photo.id}/pexels-photo-${photo.id}.jpeg?auto=compress&cs=tinysrgb&w=960`,
         { signal: AbortSignal.timeout(30000) },
       );
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      if (!response.headers.get('content-type')?.startsWith('image/'))
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      if (!response.headers.get('content-type')?.startsWith('image/')) {
         throw new Error('Invalid image response');
+      }
       const data = Buffer.from(await response.arrayBuffer());
-      if (data.length < 1000) throw new Error('Empty image');
+      if (data.length < 1000) {
+        throw new Error('Empty image');
+      }
       await fs.writeFile(target, data);
       console.log(`${photo.id}: ${Math.round(data.length / 1024)} KB`);
     } catch (error) {

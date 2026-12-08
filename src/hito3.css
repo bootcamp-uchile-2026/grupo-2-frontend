@@ -965,3 +965,307 @@
     max-width: 220px;
   }
 }
+
+.site-navigation:is(.signed-in, .access-header) .announcement-bar {
+  min-height: 48px;
+  padding: 12px 59px;
+  background: #bb5f34;
+  color: #fff;
+}
+
+.site-navigation:is(.signed-in, .access-header) .announcement-bar img,
+.site-navigation:is(.signed-in, .access-header) .icon-button img {
+  filter: none;
+}
+
+.site-navigation:is(.signed-in, .access-header) .site-header {
+  min-height: 89px;
+  gap: clamp(18px, 3.9vw, 56px);
+  background: #fcfcfd;
+  color: #203b2b;
+  border-bottom: 1px solid #e6e8ec;
+}
+
+.site-navigation:is(.signed-in, .access-header) .main-nav {
+  gap: clamp(14px, 2.2vw, 32px);
+}
+
+.site-navigation:is(.signed-in, .access-header) .main-nav > a,
+.site-navigation:is(.signed-in, .access-header) .nav-trigger {
+  color: inherit;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.site-navigation:is(.signed-in, .access-header) .logo .figma-brand {
+  inset: -80.21% auto auto -2.41%;
+  width: 104.82%;
+  height: 260.42%;
+  object-fit: fill;
+}
+
+.site-navigation.signed-in .account-greeting-button {
+  color: inherit;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.site-navigation.signed-in .header-points {
+  display: flex;
+  gap: 10px;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.site-navigation.signed-in .header-points img {
+  flex-shrink: 0;
+}
+
+.signed-in-search {
+  position: relative;
+}
+
+.signed-in-search summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.signed-in-search summary::-webkit-details-marker {
+  display: none;
+}
+
+.signed-in-search .header-search {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  z-index: 1;
+  padding-right: 8px;
+}
+
+@media (max-width: 1350px) {
+  .site-navigation:is(.signed-in, .access-header) .site-header {
+    gap: 24px;
+  }
+  .site-navigation:is(.signed-in, .access-header) .main-nav {
+    gap: 16px;
+  }
+  .site-navigation:is(.signed-in, .access-header) .main-nav > a,
+  .site-navigation:is(.signed-in, .access-header) .nav-trigger,
+  .site-navigation.signed-in .account-greeting-button {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 1120px) {
+  .site-navigation:is(.signed-in, .access-header) .site-header {
+    flex-wrap: wrap;
+  }
+  .site-navigation:is(.signed-in, .access-header) .main-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-navigation.signed-in .header-actions {
+    width: 100%;
+    max-width: none;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .site-navigation.signed-in .header-points {
+    max-width: none;
+  }
+  .site-navigation.signed-in .account-greeting-button {
+    white-space: normal;
+  }
+  .signed-in-search .header-search {
+    right: auto;
+    left: 0;
+  }
+}
+
+.site-navigation.access-header .account-trigger .account-default-icon {
+  display: block;
+}
+
+.site-navigation.access-header .account-trigger .account-active-icon {
+  display: none;
+}
+
+.auth-divider img {
+  display: none;
+}
+
+.auth-switch {
+  text-align: center;
+}
+
+.auth-layout.login-layout {
+  min-height: 887px;
+}
+
+.login-layout .auth-page {
+  position: relative;
+  width: min(424px, calc(100% - 48px));
+  padding: 45px 0;
+}
+
+.login-logo {
+  position: relative;
+  overflow: hidden;
+  width: 196px;
+  height: 76px;
+  margin: 0 auto 50px;
+}
+
+.login-logo img {
+  position: absolute;
+  top: -60px;
+  width: 196px;
+  height: 196px;
+}
+
+.login-layout .auth-page h1 {
+  margin: 0 0 12px;
+  text-align: left;
+  font:
+    700 clamp(32px, 4vw, 40px)/1.2 'Recoleta',
+    Georgia,
+    serif;
+}
+
+.login-layout .auth-page h1 + p {
+  margin: 0 0 30px;
+  color: #393939;
+  text-align: left;
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.login-layout .account-form {
+  gap: 30px;
+}
+
+.login-layout .account-form label {
+  color: #393939;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.login-layout .auth-page .account-form input {
+  min-height: 46px;
+  border-radius: 6px;
+  background: #eaebec;
+  padding: 0 16px;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.login-layout .auth-page .account-form .btn {
+  min-height: 56px;
+  margin-top: 20px;
+  border-radius: 12px;
+  background: #bb5f34;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.login-layout .auth-page .text-link {
+  color: #bb5f34;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+  text-decoration: none;
+}
+
+.login-layout .auth-page .text-link:hover {
+  text-decoration: underline;
+}
+
+.login-layout .auth-recovery-link {
+  justify-self: start;
+}
+
+.login-layout .auth-page .auth-divider {
+  justify-content: center;
+  gap: clamp(8px, 2vw, 24px);
+  margin: 50px 0 26px;
+  line-height: 16px;
+}
+
+.login-layout .auth-divider span {
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.login-layout .auth-divider::before,
+.login-layout .auth-divider::after {
+  content: none;
+}
+
+.login-layout .auth-divider img {
+  display: block;
+  min-width: 0;
+  object-fit: cover;
+}
+
+.login-layout .auth-page .social-login {
+  gap: 32px;
+}
+
+.login-layout .auth-page .social-login .btn {
+  width: 52px;
+  height: 52px;
+  background: #fff;
+  box-shadow:
+    0 0 1px #0c1a4b33,
+    0 1px 3px #3232471a;
+}
+
+.login-layout .auth-page .auth-secondary-actions {
+  margin: 50px 0 0;
+  padding: 10px 0;
+  color: #393939;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.login-layout .demo-details:not([open]) {
+  position: absolute;
+  bottom: 8px;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .auth-layout.login-layout {
+    min-height: 0;
+  }
+  .login-layout .auth-page {
+    padding-bottom: 45px;
+  }
+}
+
+.account-form .auth-privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.account-form .auth-privacy input[type='checkbox'] {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  accent-color: #203b2b;
+}
