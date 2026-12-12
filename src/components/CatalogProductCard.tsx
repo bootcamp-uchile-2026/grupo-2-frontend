@@ -16,6 +16,7 @@ export function CatalogProductCard({ product }: { product: ApiProduct }) {
     <ShopCard
       name={product.name}
       category={category}
+      fileId={product.primaryImageFileId}
       href={productUrl({
         name: product.name,
         department: category,

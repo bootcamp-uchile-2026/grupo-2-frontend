@@ -257,6 +257,7 @@ const { categories, categorySlug } = await server.ssrLoadModule(
 
 const {
   getProducts,
+  getProductImageUrl,
   getCategories,
   getCategory,
   login,
@@ -471,6 +472,24 @@ test('Todos los productos tienen una fotografía local y texto alternativo', asy
       product.name,
     );
   }
+});
+
+test('La imagen pública se resuelve contra el backend y se comparte por UUID', async (t) => {
+  const fileId = '9e01962e-07be-47c9-98af-efd120157550';
+  const path = '/public/productos/2026/12/imagen.png';
+  const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({ id: fileId, url: path, mimeType: 'image/png' }),
+  );
+  const expected = new URL(path, process.env.VITE_API_URL).href;
+
+  assert.deepEqual(
+    await Promise.all([getProductImageUrl(fileId), getProductImageUrl(fileId)]),
+    [expected, expected],
+  );
+  assert.equal(fetchMock.mock.callCount(), 1);
+  assert.equal(
+    new URL(fetchMock.mock.calls[0].arguments[0]).pathname,
+    '/files/' + fileId,
+  );
 });
 
 test('La tarjeta del catálogo enlaza a la ficha con variantes y muestra la foto del producto', async () => {

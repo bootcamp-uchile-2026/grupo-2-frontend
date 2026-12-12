@@ -88,7 +88,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         throw cause;
       }
 
-      if (!local || local.provider || local.role || (await passwordHash(password, local.salt)) !== local.passwordHash) {
+      if (!local?.salt || local.provider || local.role || (await passwordHash(password, local.salt)) !== local.passwordHash) {
         throw cause;
       }
 
@@ -179,7 +179,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
       (account) => account.id === user?.id,
     );
 
-    if (!record || (await passwordHash(current, record.salt)) !== record.passwordHash) {
+    if (!record?.salt || (await passwordHash(current, record.salt)) !== record.passwordHash) {
       throw new Error('La contraseña actual es incorrecta.');
     }
 

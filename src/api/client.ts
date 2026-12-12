@@ -177,6 +177,46 @@ function query(params: Record<string, string | number | undefined>) {
   return search.toString();
 }
 
+const productImageRequests = new Map<string, Promise<string>>();
+
+/** GET /files/{fileId}. Resuelve la ruta pública usando el mismo backend del catálogo. */
+export function getProductImageUrl(fileId: string) {
+
+  const cached = productImageRequests.get(fileId);
+
+  if (cached) {
+    return cached;
+  }
+
+  const result = request<{ url: string }>(
+    '/files/' + encodeURIComponent(fileId),
+    { signal: AbortSignal.timeout(5000) },
+    PRODUCTS_API_URL,
+  )
+    .then((file) => {
+
+      if (typeof file?.url !== 'string' || !file.url.trim()) {
+        throw new ApiError('La imagen no tiene una URL válida.', 0);
+      }
+
+      if (PRODUCTS_API_URL.startsWith('/') && file.url.startsWith('/public/')) {
+        return PRODUCTS_API_URL.replace(/\/+$/, '') + file.url;
+      }
+
+      return new URL(file.url, PRODUCTS_API_URL).href;
+    })
+    .catch((error: unknown) => {
+
+      productImageRequests.delete(fileId);
+
+      throw error;
+    });
+
+  productImageRequests.set(fileId, result);
+
+  return result;
+}
+
 /** GET /products. El catálogo pagina desde cero y admite filtros y orden del servidor. */
 export function getProducts( { page = 0, size = 12, sortBy, sortDirection, search, categoryId, producerId, }: ProductQuery = {}, signal?: AbortSignal, ) {
 

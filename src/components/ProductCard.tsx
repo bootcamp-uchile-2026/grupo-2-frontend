@@ -35,6 +35,7 @@ type CardProps = {
   price: number;
   href?: string;
   category?: string;
+  fileId?: string | null;
   available: boolean;
   rating: number | null;
   discount?: number;
@@ -42,7 +43,7 @@ type CardProps = {
   selection: Omit<CartItem, 'qty'>;
 };
 
-export function ShopCard({ name, price, href = productUrl({ name }), category, available, rating, discount, attributes = [], selection, }: CardProps) {
+export function ShopCard({ name, price, href = productUrl({ name }), category, fileId, available, rating, discount, attributes = [], selection, }: CardProps) {
 
   const add = useCart((state) => state.add);
   const favorite = useFavorites((state) => state.names.includes(name));
@@ -62,6 +63,7 @@ export function ShopCard({ name, price, href = productUrl({ name }), category, a
             name={name}
             category={category}
             productId={selection.productId}
+            fileId={fileId}
           />
         </Link>
         <button
