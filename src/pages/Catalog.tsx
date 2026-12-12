@@ -44,6 +44,10 @@ function CatalogView({ category }: { category: string }) {
   const [filters, setFilters] = useState<Filters>(() => ({
     ...defaultFilters,
     offers: params.get('ofertas') === '1',
+    attributes:
+      params.get('atributo') === 'Reciclado'
+        ? ['Reciclado']
+        : defaultFilters.attributes,
   }));
   const [draft, setDraft] = useState<Filters>(filters);
   const selected = categories.find((entry) => entry.id === category);

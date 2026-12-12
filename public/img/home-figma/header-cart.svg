@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="iconixto/line/Ecommerce/cart">
+<rect id="VFS" opacity="0" width="1" height="1" fill="white"/>
+<rect id="VSS" opacity="0" width="1" height="1" stroke-linecap="round" stroke="white"/>
+<g id="VFP">
+<path d="M19 20C19 20.5523 18.5523 21 18 21C17.4477 21 17 20.5523 17 20C17 19.4477 17.4477 19 18 19C18.5523 19 19 19.4477 19 20Z" fill="white"/>
+<path d="M11 20C11 20.5523 10.5523 21 10 21C9.44772 21 9 20.5523 9 20C9 19.4477 9.44772 19 10 19C10.5523 19 11 19.4477 11 20Z" fill="white"/>
+</g>
+<path id="VSP (Stroke)" d="M20.25 11C20.25 9.20507 18.7949 7.75 17 7.75H6.91504L8.09277 13.6377C8.39675 15.1566 9.73022 16.25 11.2793 16.25H17C18.7949 16.25 20.25 14.7949 20.25 13V11ZM21.75 13C21.75 15.6234 19.6234 17.75 17 17.75H11.2793C9.01507 17.75 7.06515 16.1519 6.62109 13.9316L4.89648 5.30469C4.71572 4.40089 3.9217 3.75 3 3.75C2.58579 3.75 2.25 3.41421 2.25 3C2.25 2.58579 2.58579 2.25 3 2.25C4.6366 2.25 6.04607 3.40502 6.36719 5.00977L6.61523 6.25H17C19.6234 6.25 21.75 8.37665 21.75 11V13Z" fill="white"/>
+</g>
+</svg>

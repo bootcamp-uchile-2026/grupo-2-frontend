@@ -34,7 +34,7 @@ const people = [
   },
 ];
 
-export function Entrepreneurs() {
+export function Entrepreneurs({ embedded = false }: { embedded?: boolean }) {
 
   const track = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<(typeof people)[number] | null>(
@@ -59,7 +59,10 @@ export function Entrepreneurs() {
   }
 
   return (
-    <section className="section makers-section" id="emprendedores">
+    <section
+      className="section makers-section"
+      id={embedded ? undefined : 'emprendedores'}
+    >
       <h2 className="section-title">Nuestros Emprendedores</h2>
       <p className="makers-intro">
         Conoce a las personas detrás de tus productos

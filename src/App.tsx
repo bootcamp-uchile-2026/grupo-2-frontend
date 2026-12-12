@@ -22,6 +22,7 @@ import '@fontsource/poppins/latin-700.css';
 import './figma-refinements.css';
 import './ux-alignment.css';
 import './hito3.css';
+import './pages/Home.css';
 import { Favorites } from './pages/Favorites';
 
 function LegacyRedirect({ to }: { to: string }) {
