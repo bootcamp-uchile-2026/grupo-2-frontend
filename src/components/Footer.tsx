@@ -2,7 +2,8 @@ import { Link, useLocation } from 'react-router-dom';
 
 export function Footer() {
 
-  const home = useLocation().pathname === '/';
+  const pathname = useLocation().pathname;
+  const home = pathname === '/' || /^\/productos(?:\/[^/]+)?$/.test(pathname);
 
   return (
     <footer className="site-footer">

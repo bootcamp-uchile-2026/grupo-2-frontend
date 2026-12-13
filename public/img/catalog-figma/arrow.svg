@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="iconixto/line/Arrows/arrow-right">
+<rect id="VFS" opacity="0" width="0.666667" height="0.666667" fill="#484C32"/>
+<rect id="VFP" opacity="0" width="0.666667" height="0.666667" fill="#484C32"/>
+<rect id="VSS" opacity="0" width="0.666667" height="0.666667" stroke-linecap="round" stroke="#484C32"/>
+<path id="VSP (Stroke)" d="M10.3132 4.31315C10.5084 4.11789 10.8249 4.11789 11.0202 4.31315L13.8822 7.17513C14.3377 7.63073 14.3377 8.36927 13.8822 8.82487L11.0202 11.6868C10.8249 11.8821 10.5084 11.8821 10.3132 11.6868C10.1179 11.4916 10.1179 11.1751 10.3132 10.9798L12.793 8.5H2C1.72386 8.5 1.5 8.27614 1.5 8C1.5 7.72386 1.72386 7.5 2 7.5H12.793L10.3132 5.02018C10.1179 4.82492 10.1179 4.50841 10.3132 4.31315Z" fill="#363538"/>
+</g>
+</svg>

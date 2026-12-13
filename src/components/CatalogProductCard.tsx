@@ -3,7 +3,7 @@ import { localProductName, productAttributes, productUrl, products, quickSelecti
 import { productCategorySlugs } from '../data/categories';
 import type { ApiProduct } from '../api/client';
 
-export function CatalogProductCard({ product, home, }: { product: ApiProduct; home?: boolean; }) {
+export function CatalogProductCard({ product, presentation, }: { product: ApiProduct; presentation?: 'home' | 'catalog'; }) {
 
   const category = productCategorySlugs[product.categoryId];
   const localName = localProductName(product.name);
@@ -14,7 +14,7 @@ export function CatalogProductCard({ product, home, }: { product: ApiProduct; ho
 
   return (
     <ShopCard
-      home={home}
+      presentation={presentation}
       name={product.name}
       originalPrice={product.price}
       category={category}

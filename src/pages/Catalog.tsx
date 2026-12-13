@@ -1,5 +1,5 @@
 import { CatalogProductCard } from '../components/CatalogProductCard';
-import { BannerImage } from '../components/BannerImage';
+import { Modal } from '../components/Modal';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
@@ -41,6 +41,7 @@ function CatalogView({ category }: { category: string }) {
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState(true);
+  const [showProducer, setShowProducer] = useState(false);
   const [filters, setFilters] = useState<Filters>(() => ({
     ...defaultFilters,
     offers: params.get('ofertas') === '1',
@@ -133,18 +134,44 @@ function CatalogView({ category }: { category: string }) {
   }
 
   return (
-    <main className="catalog-page">
-      <div className="breadcrumbs">
-        <Link to="/">Inicio</Link> › {selected?.name ?? 'Productos'}
-      </div>
-      {selected ? (
-        <div className="category-hero">
-          <BannerImage category={category} priority />
-          <h1 className="category-title">{selected.name}</h1>
+    <main className="catalog-page redesigned-catalog">
+      <nav
+        className="breadcrumbs catalog-breadcrumbs"
+        aria-label="Ruta de navegación"
+      >
+        <Link to="/">Home</Link>
+        <img src="/img/catalog-figma/caret-right.svg" alt="" />
+        <span aria-current="page">{selected?.name ?? 'Productos'}</span>
+      </nav>
+      <div className="category-hero">
+        <div className="catalog-botanical" aria-hidden="true">
+          <img
+            className="catalog-leaf-left"
+            src="/img/home-figma/hero-left.png"
+            alt=""
+          />
+          <img
+            className="catalog-leaf-top"
+            src="/img/home-figma/hero-top.png"
+            alt=""
+          />
+          <img
+            className="catalog-leaf-bottom"
+            src="/img/home-figma/hero-top.png"
+            alt=""
+          />
+          <img
+            className="catalog-leaf-right"
+            src="/img/catalog-figma/leaves-right.png"
+            alt=""
+          />
         </div>
-      ) : (
-        <h1 className="section-title">Todos los productos</h1>
-      )}
+        <h1 className="category-title">
+          {category === 'ropa-y-accesorios'
+            ? 'Ropa y Accesorios'
+            : (selected?.name ?? 'Todos los productos')}
+        </h1>
+      </div>
       <div className="catalog-toolbar">
         <button
           type="button"
@@ -163,23 +190,6 @@ function CatalogView({ category }: { category: string }) {
       <div className="catalog-layout hito-filters-open">
         <div className="catalog-assortment">
           <aside className="catalog-sidebar">
-            <figure className="catalog-producer">
-              <div className="catalog-producer-photo">
-                <img
-                  src="/img/hito3/camila-rojas.png"
-                  alt="Retrato de Camila Rojas"
-                  width={1080}
-                  height={1080}
-                  loading="lazy"
-                  decoding="async"
-                />
-              </div>
-              <figcaption>
-                Hecho artesanalmente
-                <br />
-                Camila Rojas · Retrato de referencia
-              </figcaption>
-            </figure>
             <div id="catalog-filters" hidden={!open}>
               <CatalogFilters
                 category={category}
@@ -193,7 +203,7 @@ function CatalogView({ category }: { category: string }) {
 
                   apply(defaultFilters);
 
-                  if (params.has('ofertas')) {
+                  if (params.has('ofertas') || params.has('atributo')) {
                     navigate(
                       category ? '/productos/' + category : '/productos',
                       {
@@ -203,11 +213,35 @@ function CatalogView({ category }: { category: string }) {
                   }
                 }}
               />
+              {category === 'ropa-y-accesorios' && (
+                <figure className="catalog-producer">
+                  <img
+                    src="/img/catalog-figma/camila.png"
+                    alt="Camila Rojas trabajando una prenda de lana"
+                    loading="lazy"
+                  />
+                  <figcaption>
+                    Hecho artesanalmente por Camila Rojas.
+                  </figcaption>
+                  <button
+                    className="home-button home-button-secondary"
+                    type="button"
+                    onClick={() => setShowProducer(true)}
+                  >
+                    Aprender más sobre Camila{' '}
+                    <img src="/img/catalog-figma/arrow.svg" alt="" />
+                  </button>
+                </figure>
+              )}
             </div>
           </aside>
           <section className="catalog-products" id="catalog">
             {visible.map((p) => (
-              <CatalogProductCard key={p.id} product={p} />
+              <CatalogProductCard
+                key={p.id}
+                product={p}
+                presentation="catalog"
+              />
             ))}
             {error && (
               <div className="catalog-empty" role="alert">
@@ -238,17 +272,40 @@ function CatalogView({ category }: { category: string }) {
           {[
             'Excelente calidad y despacho rápido. Se nota el cuidado en cada detalle.',
             'Me encantó conocer el impacto positivo de mi compra.',
-            category === 'ropa-y-accesorios'
-              ? 'Diseño precioso, cómodo y producido localmente.'
-              : 'Muy buena presentación y una compra práctica para el día a día.',
+            'Diseño precioso, cómodo y producido localmente.',
+            'Muy buena presentación y una compra práctica para el día a día.',
           ].map((text) => (
             <article key={text}>
-              <div className="stars">★★★★★</div>
+              <strong>Reseña de ejemplo</strong>
+              <div
+                className="catalog-review-stars"
+                role="img"
+                aria-label="5 de 5 estrellas"
+              >
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <img
+                    key={star}
+                    src="/img/catalog-figma/review-star.svg"
+                    alt=""
+                  />
+                ))}
+              </div>
               <p>{text}</p>
             </article>
           ))}
         </div>
       </section>
+      {showProducer && (
+        <Modal
+          title="Camila Rojas · Origen Textil"
+          onClose={() => setShowProducer(false)}
+        >
+          <p>
+            Camila elabora prendas de algodón orgánico y fibras naturales en
+            Origen Textil, su emprendimiento de moda consciente.
+          </p>
+        </Modal>
+      )}
     </main>
   );
 }

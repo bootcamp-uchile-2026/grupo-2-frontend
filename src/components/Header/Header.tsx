@@ -13,7 +13,10 @@ export function Header({ openCart }: { openCart: () => void }) {
   const { user } = useAccount();
   const accountPath = user ? '/mi-cuenta/compras' : '/acceso';
 
-  const guestHome = !user && location.pathname === '/';
+  const guestHome =
+    !user &&
+    (location.pathname === '/' ||
+      /^\/productos(?:\/[^/]+)?$/.test(location.pathname));
   const accessHeader = location.pathname === '/acceso';
   const compactSearch = Boolean(user) || accessHeader;
   const iconPath = compactSearch

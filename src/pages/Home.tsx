@@ -52,7 +52,11 @@ function HomeShelf({ title, products, to, status, }: { title: string; products: 
       )}
       <div className="home-shelf-grid">
         {products.map((product) => (
-          <CatalogProductCard key={product.id} product={product} home />
+          <CatalogProductCard
+            key={product.id}
+            product={product}
+            presentation="home"
+          />
         ))}
       </div>
     </section>
