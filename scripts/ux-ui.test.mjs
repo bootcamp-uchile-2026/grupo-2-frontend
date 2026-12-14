@@ -187,7 +187,8 @@ test('Mis compras no muestra pedidos de otra cuenta', () => {
 
 test('Recuperación ofrece un formulario de correo y retorno al acceso', () => {
   const html = render(Recovery, '/recuperar-cuenta');
-  assert.match(html, /Recupera tu cuenta/);
+  assert.match(html, /Recupera tu contraseña/);
+  assert.match(html, /Enviar enlace/);
   assert.match(html, /type="email" required/);
   assert.match(html, /Volver a iniciar sesión/);
 });

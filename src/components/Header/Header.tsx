@@ -13,12 +13,15 @@ export function Header({ openCart }: { openCart: () => void }) {
   const { user } = useAccount();
   const accountPath = user ? '/mi-cuenta/compras' : '/acceso';
 
+  const accessHeader = ['/acceso', '/recuperar-cuenta'].includes(
+    location.pathname,
+  );
   const guestHome =
     !user &&
-    (location.pathname === '/' ||
+    (accessHeader ||
+      location.pathname === '/' ||
       /^\/productos(?:\/[^/]+)?$/.test(location.pathname));
-  const accessHeader = location.pathname === '/acceso';
-  const compactSearch = Boolean(user) || accessHeader;
+  const compactSearch = Boolean(user);
   const iconPath = compactSearch
     ? '/img/figma/header-signed-'
     : '/img/figma/header-img';
@@ -52,7 +55,7 @@ export function Header({ openCart }: { openCart: () => void }) {
         user
           ? 'site-navigation signed-in'
           : accessHeader
-            ? 'site-navigation access-header'
+            ? 'site-navigation home-navigation access-navigation'
             : guestHome
               ? 'site-navigation home-navigation'
               : 'site-navigation'
@@ -224,11 +227,9 @@ export function Header({ openCart }: { openCart: () => void }) {
               <img
                 className="account-default-icon"
                 src={
-                  accessHeader
-                    ? '/img/figma/header-access-IconixtoLinearUser.svg'
-                    : guestHome
-                      ? '/img/home-figma/header-user.svg'
-                      : '/img/figma/header-imgIconixtoLinearUser.svg'
+                  guestHome
+                    ? '/img/home-figma/header-user.svg'
+                    : '/img/figma/header-imgIconixtoLinearUser.svg'
                 }
                 alt=""
               />

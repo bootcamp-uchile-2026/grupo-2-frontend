@@ -38,7 +38,9 @@ export function Layout({ layer, setLayer, }: { layer: string; setLayer: (layer: 
       <div className="site">
         <Header openCart={() => setLayer('cart')} />
         <Outlet />
-        <Footer />
+        {!['/acceso', '/recuperar-cuenta'].includes(location.pathname) && (
+          <Footer />
+        )}
       </div>
       {layer === 'cart' && (
         <Modal title={`Tu carrito (${count})`} onClose={() => setLayer('')}>
@@ -140,13 +142,17 @@ export function Layout({ layer, setLayer, }: { layer: string; setLayer: (layer: 
       )}
       {layer === 'auth' && (
         <Modal title="Acceso a tu cuenta" onClose={() => setLayer('')}>
-          <AuthForm
-            key={location.pathname}
-            destination={
-              location.pathname === '/carrito' ? '/checkout' : location.pathname
-            }
-            guest={location.pathname === '/carrito'}
-          />
+          <div className="access-content">
+            <AuthForm
+              key={location.pathname}
+              destination={
+                location.pathname === '/carrito'
+                  ? '/checkout'
+                  : location.pathname
+              }
+              guest={location.pathname === '/carrito'}
+            />
+          </div>
         </Modal>
       )}
       <div className={`toast${message ? ' show' : ''}`} role="status">
