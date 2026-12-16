@@ -1004,6 +1004,35 @@
   object-fit: fill;
 }
 
+@media (min-width: 1121px) {
+  .site-navigation.signed-in .site-header {
+    flex-wrap: nowrap;
+    gap: clamp(16px, 1.7vw, 24px);
+    padding-inline: clamp(24px, 3.5vw, 56px);
+  }
+
+  .site-navigation.signed-in .main-nav {
+    flex: 0 0 auto;
+    gap: clamp(12px, 1.5vw, 24px);
+  }
+
+  .site-navigation.signed-in .header-actions {
+    min-width: 0;
+  }
+
+  .site-navigation.signed-in .account-greeting-button {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .site-navigation.signed-in
+    :is(.signed-in-search, .header-points, .cart-trigger) {
+    flex-shrink: 0;
+  }
+}
+
 .site-navigation.signed-in .account-greeting-button {
   color: inherit;
   font-size: 16px;
