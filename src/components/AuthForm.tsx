@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAccount, demoCredentials, passwordValid } from '../store/account';
+import { useAccount, passwordValid } from '../store/account';
 import { ApiError } from '../api/client';
 import { useCart } from '../store/cart';
 import { Modal } from './Modal';
@@ -10,6 +10,7 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
 
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
+  const [field, setField] = useState('');
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [provider, setProvider] = useState('');
@@ -34,6 +35,8 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
     }
 
     if (creating && (password.length > 128 || !passwordValid(password))) {
+      setField('password');
+
       setError(
         'Contraseña inválida. Usa entre 8 y 128 caracteres, una letra y un número.',
       );
@@ -42,10 +45,14 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
     }
 
     if (creating && password !== data.get('confirm')) {
+      setField('confirm');
+
       setError('Las contraseñas no coinciden.');
 
       return;
     }
+
+    setField('');
 
     setBusy(true);
 
@@ -72,6 +79,10 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
         setError(
           'Ya existe una cuenta con este correo. Puedes iniciar sesión.',
         );
+      } else if (!creating && cause instanceof ApiError && (cause.status === 400 || cause.status === 401)) {
+        setField('password');
+
+        setError('El correo o la contraseña son inválidos');
       } else {
         setError(
           cause instanceof Error
@@ -86,9 +97,11 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
 
   return (
     <>
-      <h1>{creating ? 'Crea tu cuenta' : 'Iniciar Sesión'}</h1>
+      <h1>{creating ? 'Crea tu cuenta' : 'Iniciar sesión'}</h1>
       <p>
-        {creating ? 'Es gratis y sencillo' : 'Introduce los datos de la cuenta'}
+        {creating
+          ? 'Es gratis y sencillo.'
+          : 'Ingresa tus datos para acceder a tu cuenta.'}
       </p>
       {registeredEmail && !creating && !error && (
         <p role="status">
@@ -96,61 +109,97 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
           sesión.
         </p>
       )}
-      {error && (
+      {error && !field && (
         <div className="form-error" role="alert">
           <strong>No pudimos continuar</strong>
           <p>{error}</p>
         </div>
       )}
-      <form className="account-form" key={String(creating)} onSubmit={submit}>
+      <form
+        className={
+          creating
+            ? 'account-form access-register'
+            : 'account-form access-login'
+        }
+        key={String(creating)}
+        onSubmit={submit}
+      >
         {creating && (
           <label>
-            Nombre
+            Nombre completo
             <input
               name="name"
               required
-              autoComplete="given-name"
+              autoComplete="name"
+              placeholder="Ingresa tu nombre completo"
               maxLength={80}
             />
           </label>
         )}
         <label>
-          Correo
+          {creating ? 'Ingresa tu correo electrónico' : 'Correo'}
           <input
             name="email"
             type="email"
             required
             autoComplete="email"
             defaultValue={registeredEmail}
-            placeholder="Escribe tu correo electrónico"
+            placeholder={
+              creating ? 'nombre@ejemplo.com' : 'Ingresa tu correo electrónico'
+            }
           />
         </label>
         <label>
-          Contraseña
+          {creating ? 'Crea una contraseña' : 'Contraseña'}
           <input
-            placeholder="Escribe tu contraseña"
+            placeholder={
+              creating ? 'Mínimo 8 caracteres' : 'Ingresa tu contraseña'
+            }
             name="password"
             type="password"
             required
             maxLength={creating ? 128 : undefined}
             autoComplete={creating ? 'new-password' : 'current-password'}
-            aria-describedby={creating ? 'password-help' : undefined}
+            aria-invalid={field === 'password'}
+            aria-describedby={
+              field === 'password' ? 'auth-password-error' : undefined
+            }
           />
+          {field === 'password' && (
+            <small
+              id="auth-password-error"
+              className="access-error"
+              role="alert"
+            >
+              {error}
+            </small>
+          )}
         </label>
         {creating && (
           <>
-            <small id="password-help">
-              Entre 8 y 128 caracteres, una letra y un número.
-            </small>
             <label>
-              Repite tu contraseña
+              Confirma tu contraseña
               <input
                 name="confirm"
+                placeholder="Mínimo 8 caracteres"
+                aria-invalid={field === 'confirm'}
+                aria-describedby={
+                  field === 'confirm' ? 'auth-confirm-error' : undefined
+                }
                 type="password"
                 required
                 autoComplete="new-password"
               />
             </label>
+            {field === 'confirm' && (
+              <small
+                id="auth-confirm-error"
+                className="access-error"
+                role="alert"
+              >
+                {error}
+              </small>
+            )}
             <label className="auth-privacy">
               <input name="privacyAccepted" type="checkbox" required />
               <span>Acepto la política de privacidad.</span>
@@ -162,33 +211,27 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             className="text-link auth-recovery-link"
             to={`/recuperar-cuenta?continuar=${encodeURIComponent(destination)}`}
           >
-            ¿Olvidaste tu contraseña?
+            ¿Olvidaste tu contraseña?{' '}
+            <img src="/img/access-figma/lock.svg" alt="" />
           </Link>
         )}
         <button className="btn" disabled={busy} type="submit">
-          {busy ? 'Procesando…' : creating ? 'Crear cuenta' : 'Ingresar'}
+          {busy ? 'Procesando…' : creating ? 'Crear cuenta' : 'Iniciar sesión'}
+          <img src="/img/home-figma/arrow-white.svg" alt="" />
         </button>
       </form>
-      <div className="auth-divider">
-        <img src="/img/figma/login-imgLine52.svg" alt="" />
-        <span>o hazlo a través de otras cuentas</span>
-        <img src="/img/figma/login-imgLine53.svg" alt="" />
-      </div>
-      <div className="social-login">
-        {['Google', 'Apple', 'Facebook'].map((name) => (
-          <button
-            key={name}
-            className="btn outline"
-            disabled={busy}
-            onClick={() => setProvider(name)}
-          >
-            <img
-              src={`/img/figma/login-${name === 'Google' ? 'imgSearch1' : name === 'Apple' ? 'imgVector' : 'imgVector1'}.svg`}
-              alt={name}
-            />
-          </button>
-        ))}
-      </div>
+      <button
+        className={
+          creating ? 'access-google access-google-register' : 'access-google'
+        }
+        type="button"
+        disabled={busy}
+        onClick={() => setProvider('Google')}
+      >
+        {creating && <img src="/img/access-figma/google-register.svg" alt="" />}
+        Continuar con Google
+        {!creating && <img src="/img/access-figma/google.svg" alt="" />}
+      </button>
       <div className="auth-secondary-actions">
         <div className="auth-switch">
           {creating ? '¿Ya tienes una cuenta?' : '¿No tienes una cuenta?'}{' '}
@@ -198,6 +241,8 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             onClick={() => {
 
               setCreating(!creating);
+
+              setField('');
 
               setError('');
             }}
@@ -215,14 +260,6 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
           </button>
         )}
       </div>
-      <details className="demo-details">
-        <summary>Probar con una cuenta de demostración</summary>
-        <p>
-          Correo: {demoCredentials.email}
-          <br />
-          Contraseña: {demoCredentials.password}
-        </p>
-      </details>
       {provider && (
         <Modal
           title={`Continuar con ${provider}`}

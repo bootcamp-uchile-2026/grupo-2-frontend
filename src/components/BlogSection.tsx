@@ -3,89 +3,74 @@ import { Modal } from './Modal';
 
 const articles = [
   {
-    title: 'Estamos mejorando nuestros envases',
-    description:
-      'Seguimos buscando nuevas formas de mejorar nuestros envases, con alternativas más responsables y pensadas para cuidar cada detalle de tu compra…',
-    image: '/img/figma/blog-imgFrame1168.png',
-    alt: 'Mesa de trabajo con materiales para diseñar envases',
-    text: 'Comienza con un cambio que puedas mantener: lleva tu bolsa reutilizable, aprovecha los envases que ya tienes y elige recargas cuando estén disponibles. Antes de comprar, revisa si puedes reparar, reutilizar o compartir lo que necesitas. Separar los residuos limpios y secos también ayuda a facilitar su reciclaje.',
-  },
-  {
-    title: 'Nuevas ideas para un consumo consciente',
-    description:
-      'Creemos que cada pequeño cambio cuenta. Por eso, seguimos explorando ideas para fomentar la reutilización, reducir los residuos y consumir de manera más consciente…',
-    image: '/img/figma/blog-imgFrame1169.png',
-    alt: 'Personas compartiendo ideas para reciclar y cuidar el planeta',
+    title: '¿Cómo reconocer un producto verdaderamente sustentable?',
+    description: 'Las preguntas que deberías hacerte antes de comprar.',
+    date: '12 Noviembre 2026',
+    tags: ['Educación', 'Confianza'],
+    image: '/img/home-figma/blog-1.png',
+    alt: 'Persona leyendo rodeada de plantas',
     text: 'Revisa la composición, las instrucciones de cuidado y la información de origen de cada producto. Prefiere piezas duraderas que puedas usar muchas veces. Preguntar cómo y dónde se fabrica te permite tomar decisiones mejor informadas y valorar el trabajo que hay detrás de cada compra.',
   },
   {
-    title: 'Alternativas sostenibles para tu día a día',
+    title: 'Vivir de manera más sustentable no significa cambiarlo todo:',
+    description: '8 hábitos cotidianos para comenzar hoy tu vida sustentable.',
+    date: '25 de Octubre',
+    tags: ['Consejos prácticos', 'Descubrimiento'],
+    image: '/img/home-figma/blog-2.png',
+    alt: 'Personas trabajando en un huerto',
+    text: 'Comienza por llevar una bolsa reutilizable, aprovechar tus envases y elegir recargas. Antes de comprar, considera reparar, reutilizar o compartir. Separa los residuos limpios y secos, y guarda los restos orgánicos para compostar cuando puedas.',
+  },
+  {
+    title:
+      'Estamos mejorando nuestros envases por opciones más sustentables y eficientes…',
     description:
-      'Descubre cómo pequeños cambios en tus hábitos pueden marcar la diferencia. En Buen Origen queremos acercarte alternativas prácticas para una vida más consciente…',
-    image: '/img/figma/blog-imgFrame1170.png',
-    alt: 'Bolsas de papel y vasos reutilizables como alternativas de consumo',
-    text: 'Detrás de cada pieza artesanal hay tiempo, oficio y decisiones sobre los materiales. Conocer el proceso y conversar con sus creadores acerca la producción a nuestra vida cotidiana. Cuidar estas piezas y darles un uso prolongado es una forma de valorar ese trabajo.',
+      'Descubre nuestras nuevas medidas, materiales, políticas y más aquí.',
+    date: '03 de Diciembre',
+    tags: ['Sustentabilidad', 'Transparencia'],
+    image: '/img/home-figma/blog-3.png',
+    alt: 'Materiales naturales y reutilizables sobre una mesa',
+    text: 'Buscamos reducir el embalaje y elegir materiales que puedas reutilizar o separar para reciclar. La información de cada producto te ayudará a conocer su composición y a darle el cuidado adecuado a su envase.',
   },
 ];
 
 export function BlogSection() {
 
-  const [first, setFirst] = useState(0);
   const [selected, setSelected] = useState<(typeof articles)[number] | null>(
     null,
   );
-  const visible = [...articles.slice(first), ...articles.slice(0, first)];
-
-  function move(direction: number) {
-
-    setFirst(
-      (previous) => (previous + direction + articles.length) % articles.length,
-    );
-  }
 
   return (
-    <section id="blog" className="section blog-section">
-      <h2 className="blog-heading">Artículos de nuestro Blog</h2>
-      <div className="blog-carousel">
-        <button
-          className="blog-arrow blog-prev"
-          type="button"
-          aria-label="Artículo anterior"
-          onClick={() => move(-1)}
-        >
-          <img src="/img/figma/entrepreneurs-imgFrame1507.svg" alt="" />
-        </button>
-        <div className="blog-cards">
-          {visible.map((article) => (
-            <article className="blog-card" key={article.title}>
-              <img
-                src={article.image}
-                alt={article.alt}
-                loading="lazy"
-                width={600}
-                height={570}
-              />
-              <div className="blog-card-body">
-                <h3>{article.title}</h3>
-                <p>{article.description}</p>
-                <button type="button" onClick={() => setSelected(article)}>
-                  Leer más
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-        <button
-          className="blog-arrow blog-next"
-          type="button"
-          aria-label="Artículo siguiente"
-          onClick={() => move(1)}
-        >
-          <img
-            src="/img/figma/entrepreneurs-imgIconixtoSolidArrowSquareRight1.svg"
-            alt=""
-          />
-        </button>
+    <section id="blog" className="home-blog">
+      <h2>Artículos de nuestro Blog</h2>
+      <div className="home-blog-grid">
+        {articles.map((article) => (
+          <article key={article.title}>
+            <img
+              className="home-blog-photo"
+              src={article.image}
+              alt={article.alt}
+              loading="lazy"
+            />
+            <p className="home-blog-date">{article.date}</p>
+            <div className="home-blog-heading">
+              <h3>{article.title}</h3>
+              <button
+                className="home-button home-button-secondary"
+                type="button"
+                aria-label={'Leer ' + article.title}
+                onClick={() => setSelected(article)}
+              >
+                <img src="/img/home-figma/blog-arrow.svg" alt="" />
+              </button>
+            </div>
+            <p>{article.description}</p>
+            <ul aria-label="Temas">
+              {article.tags.map((tag) => (
+                <li key={tag}>#{tag}</li>
+              ))}
+            </ul>
+          </article>
+        ))}
       </div>
       {selected && (
         <Modal title={selected.title} onClose={() => setSelected(null)}>

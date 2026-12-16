@@ -7,11 +7,22 @@ import { Pagination } from './Pagination';
 
 const labels: Record<string, string> = {
   'cuidado-personal': 'Cuidado Personal',
-  'huerto-y-jardineria': 'Huerto y Jardín',
+  'huerto-y-jardineria': 'Huerto y Jardinería',
   'limpieza-del-hogar': 'Limpieza del Hogar',
   'aromas-y-bienestar': 'Aromas y Bienestar',
   'ropa-y-accesorios': 'Ropa y Accesorios',
-  'decoracion-y-artesania': 'Decoración y Artesanía',
+  'decoracion-y-artesania': 'Decoración y Artesanías',
+};
+
+const icons: Record<string, string> = {
+  alimentos: 'food',
+  'cuidado-personal': 'care',
+  'huerto-y-jardineria': 'garden',
+  'limpieza-del-hogar': 'clean',
+  'aromas-y-bienestar': 'aroma',
+  'ropa-y-accesorios': 'fashion',
+  mascotas: 'pets',
+  'decoracion-y-artesania': 'decor',
 };
 
 const size = 8;
@@ -63,23 +74,29 @@ export function Categories() {
               to={`/productos/${slug}`}
               className="category-card"
             >
-              {categoryImages[slug] && (
-                <img
-                  className="category-cutout"
-                  src={categoryImages[slug]}
-                  alt=""
-                  width={1024}
-                  height={1024}
-                  loading="lazy"
-                  decoding="async"
-                />
+              {icons[slug] ? (
+                <div className={'home-category-icon ' + icons[slug]}>
+                  <img
+                    src={'/img/home-figma/category-' + icons[slug] + '.svg'}
+                    alt=""
+                  />
+                </div>
+              ) : (
+                categoryImages[slug] && (
+                  <img
+                    className="category-cutout"
+                    src={categoryImages[slug]}
+                    alt=""
+                    loading="lazy"
+                  />
+                )
               )}
               <span>{labels[slug] ?? category.name}</span>
             </Link>
           );
         })}
       </div>
-      {result && (
+      {result && result.totalPages > 1 && (
         <Pagination
           page={page + 1}
           pages={result.totalPages}

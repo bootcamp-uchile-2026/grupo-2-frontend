@@ -13,8 +13,15 @@ export function Header({ openCart }: { openCart: () => void }) {
   const { user } = useAccount();
   const accountPath = user ? '/mi-cuenta/compras' : '/acceso';
 
-  const accessHeader = location.pathname === '/acceso';
-  const compactSearch = Boolean(user) || accessHeader;
+  const accessHeader = ['/acceso', '/recuperar-cuenta'].includes(
+    location.pathname,
+  );
+  const guestHome =
+    !user &&
+    (accessHeader ||
+      location.pathname === '/' ||
+      /^\/productos(?:\/[^/]+)?$/.test(location.pathname));
+  const compactSearch = Boolean(user);
   const iconPath = compactSearch
     ? '/img/figma/header-signed-'
     : '/img/figma/header-img';
@@ -30,7 +37,14 @@ export function Header({ openCart }: { openCart: () => void }) {
         key={location.key}
       />
       <button type="submit" className="icon-button" aria-label="Buscar">
-        <img src={iconPath + 'IconixtoLinearSearch.svg'} alt="" />
+        <img
+          src={
+            guestHome
+              ? '/img/home-figma/header-search.svg'
+              : iconPath + 'IconixtoLinearSearch.svg'
+          }
+          alt=""
+        />
       </button>
     </form>
   );
@@ -41,8 +55,10 @@ export function Header({ openCart }: { openCart: () => void }) {
         user
           ? 'site-navigation signed-in'
           : accessHeader
-            ? 'site-navigation access-header'
-            : 'site-navigation'
+            ? 'site-navigation home-navigation access-navigation'
+            : guestHome
+              ? 'site-navigation home-navigation'
+              : 'site-navigation'
       }
     >
       {announcementOpen && (
@@ -52,11 +68,25 @@ export function Header({ openCart }: { openCart: () => void }) {
               ? 'Regístrate con nosotros, ¡regalamos puntos verdes al iniciar sesión!'
               : '¡Regístrate en nuestra web y obtén puntos verdes de bienvenida!'}
           </p>
+          {guestHome && (
+            <img
+              className="home-announcement-leaf"
+              src="/img/home-figma/header-leaf.svg"
+              alt=""
+            />
+          )}
           <button
             aria-label="Cerrar anuncio"
             onClick={() => setAnnouncementOpen(false)}
           >
-            <img src={iconPath + 'IconixtoSolidClose.svg'} alt="" />
+            <img
+              src={
+                guestHome
+                  ? '/img/home-figma/header-close.svg'
+                  : iconPath + 'IconixtoSolidClose.svg'
+              }
+              alt=""
+            />
           </button>
         </div>
       )}
@@ -116,7 +146,14 @@ export function Header({ openCart }: { openCart: () => void }) {
           {compactSearch ? (
             <details className="signed-in-search" key={location.key}>
               <summary className="icon-button" aria-label="Buscar productos">
-                <img src={iconPath + 'IconixtoLinearSearch.svg'} alt="" />
+                <img
+                  src={
+                    guestHome
+                      ? '/img/home-figma/header-search.svg'
+                      : iconPath + 'IconixtoLinearSearch.svg'
+                  }
+                  alt=""
+                />
               </summary>
               {searchForm}
             </details>
@@ -153,7 +190,9 @@ export function Header({ openCart }: { openCart: () => void }) {
                   src={
                     accessHeader
                       ? '/img/figma/header-access-IconixtoLinearHeart2.svg'
-                      : '/img/figma/header-imgIconixtoLinearHeart2.svg'
+                      : guestHome
+                        ? '/img/home-figma/header-heart.svg'
+                        : '/img/figma/header-imgIconixtoLinearHeart2.svg'
                   }
                   alt=""
                 />
@@ -166,7 +205,14 @@ export function Header({ openCart }: { openCart: () => void }) {
             aria-label="Carrito"
             onClick={openCart}
           >
-            <img src={iconPath + 'IconixtoLinearCart.svg'} alt="" />
+            <img
+              src={
+                guestHome
+                  ? '/img/home-figma/header-cart.svg'
+                  : iconPath + 'IconixtoLinearCart.svg'
+              }
+              alt=""
+            />
             {count > 0 && <span className="cart-badge">{count}</span>}
           </button>
           {!user && (
@@ -181,8 +227,8 @@ export function Header({ openCart }: { openCart: () => void }) {
               <img
                 className="account-default-icon"
                 src={
-                  accessHeader
-                    ? '/img/figma/header-access-IconixtoLinearUser.svg'
+                  guestHome
+                    ? '/img/home-figma/header-user.svg'
                     : '/img/figma/header-imgIconixtoLinearUser.svg'
                 }
                 alt=""

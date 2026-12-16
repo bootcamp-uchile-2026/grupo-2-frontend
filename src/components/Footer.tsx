@@ -1,6 +1,9 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 export function Footer() {
+
+  const pathname = useLocation().pathname;
+  const home = pathname === '/' || /^\/productos(?:\/[^/]+)?$/.test(pathname);
 
   return (
     <footer className="site-footer">
@@ -10,16 +13,35 @@ export function Footer() {
         <p>+56 9 1234 5678</p>
         <div className="footer-socials" aria-label="Redes sociales">
           <img
-            src="/img/figma/footer-imgIconixtoSolidFacebook.svg"
+            src={
+              home
+                ? '/img/home-figma/footer-facebook.svg'
+                : '/img/figma/footer-imgIconixtoSolidFacebook.svg'
+            }
             alt="Facebook"
           />
-          <img src="/img/figma/footer-imgIconixtoLinearX.svg" alt="X" />
           <img
-            src="/img/figma/footer-imgIconixtoSolidInstagram.svg"
+            src={
+              home
+                ? '/img/home-figma/footer-x.svg'
+                : '/img/figma/footer-imgIconixtoLinearX.svg'
+            }
+            alt="X"
+          />
+          <img
+            src={
+              home
+                ? '/img/home-figma/footer-instagram.svg'
+                : '/img/figma/footer-imgIconixtoSolidInstagram.svg'
+            }
             alt="Instagram"
           />
           <img
-            src="/img/figma/footer-imgIconixtoSolidTiktok.svg"
+            src={
+              home
+                ? '/img/home-figma/footer-tiktok.svg'
+                : '/img/figma/footer-imgIconixtoSolidTiktok.svg'
+            }
             alt="Tiktok"
           />
         </div>
@@ -34,7 +56,11 @@ export function Footer() {
             <Link to="/#categorias">Categorías</Link>
           </li>
           <li>
-            <Link to="/productos/ropa-y-accesorios">Nuestros Productos</Link>
+            <Link
+              to={home ? '/#emprendedores' : '/productos/ropa-y-accesorios'}
+            >
+              {home ? 'Nuestros Productores' : 'Nuestros Productos'}
+            </Link>
           </li>
           <li>
             <Link to="/#huella-verde">¿Qué es tu Huella Verde?</Link>
@@ -64,12 +90,20 @@ export function Footer() {
         <h3>Consigue la app</h3>
         <img
           className="figma-store-badge"
-          src="/img/figma/footer-imgBadgeGooglePlayMarket45PxBlue.svg"
+          src={
+            home
+              ? '/img/home-figma/footer-google-play.svg'
+              : '/img/figma/footer-imgBadgeGooglePlayMarket45PxBlue.svg'
+          }
           alt="Google Play"
         />
         <img
           className="figma-store-badge"
-          src="/img/figma/footer-imgBadgeAppStore45PxBlue.svg"
+          src={
+            home
+              ? '/img/home-figma/footer-app-store.svg'
+              : '/img/figma/footer-imgBadgeAppStore45PxBlue.svg'
+          }
           alt="App Store"
         />
       </div>

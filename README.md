@@ -100,6 +100,126 @@ Después de editar código, ejecuta `npm run format` y `npm run format:check`. L
 
 Publica el contenido de `dist/`. En Netlify, `public/_redirects` configura el proxy de `/api` al backend compartido y sirve `index.html` para las rutas de React Router, como `/productos/aromas-y-bienestar`. Si configuras las variables `VITE_PRODUCTS_API_URL` o `VITE_API_URL` en Netlify, usa `/api` para pasar por el proxy. En otro hosting, configura un proxy equivalente o proporciona una URL HTTPS para la API antes de compilar.
 
+## Despliegue de Buen Origen en Google Cloud
+
+El sitio publicado está en [www.buen-origen.cl](https://www.buen-origen.cl/). Tomamos del ejemplo del profesor el flujo de publicar una imagen en Docker Hub y descargarla desde una VM. En Buen Origen, **NGINX** sirve el frontend y reenvía `/api/` al backend. **Caddy** recibe el tráfico público, gestiona HTTPS y redirige `buen-origen.cl` hacia `www.buen-origen.cl`.
+
+### Dominio y red
+
+- En **Google Cloud**, reservamos la IP externa `104.197.92.64` como estática y la asociamos a la VM Debian 12 (`x86_64`). La VM recibe tráfico web en los puertos TCP `80` y `443`.
+- En **Cloud DNS**, creamos la zona pública `buen-origen.cl.` y agregamos estos registros con TTL de 300 segundos.
+
+  | Nombre                | Tipo    | Valor             |
+  | --------------------- | ------- | ----------------- |
+  | `buen-origen.cl.`     | `A`     | `104.197.92.64`   |
+  | `www.buen-origen.cl.` | `CNAME` | `buen-origen.cl.` |
+
+- En **NIC Chile**, seleccionamos **Servidores DNS** y agregamos los cuatro servidores asignados por Cloud DNS, sin el punto final.
+
+  ```text
+  ns-cloud-d1.googledomains.com
+  ns-cloud-d2.googledomains.com
+  ns-cloud-d3.googledomains.com
+  ns-cloud-d4.googledomains.com
+  ```
+
+### Mac — construir y publicar una imagen
+
+Abre Docker Desktop y, desde la raíz del proyecto, inicia sesión en Docker Hub y ejecuta estos comandos. La opción `linux/amd64` genera una imagen compatible con la VM desde un Mac Apple Silicon. La primera publicación usó `v1`. Para una nueva versión, cambia la etiqueta en ambos comandos.
+
+```bash
+docker login
+docker build --platform linux/amd64 -t cortizmardones/buen-origen-frontend:v1 .
+docker push cortizmardones/buen-origen-frontend:v1
+```
+
+El [Dockerfile](Dockerfile) compila React y TypeScript y copia el resultado a una imagen de NGINX. El `digest: sha256:…` al final del `push` identifica la imagen publicada.
+
+### VM — ejecutar la imagen publicada
+
+En la VM instalamos Docker Engine y el plugin de Compose mediante el repositorio APT oficial. Verifica la instalación con `sudo docker version` y `sudo docker compose version`. [Instalar Docker en Debian](https://docs.docker.com/engine/install/debian/)
+
+La VM usa dos archivos en `~/buen-origen`. El [compose.yaml del repositorio](compose.yaml) tiene `build: .` para construir desde el código. El Compose de la VM usa `image:` para descargar el frontend ya compilado.
+
+**`~/buen-origen/compose.yaml` en la VM**
+
+```yaml
+services:
+  web:
+    image: cortizmardones/buen-origen-frontend:v1
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      web:
+        condition: service_healthy
+    ports:
+      - '80:80'
+      - '443:443'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+
+volumes:
+  caddy_data:
+```
+
+**`~/buen-origen/Caddyfile` en la VM**
+
+```caddyfile
+buen-origen.cl {
+    redir https://www.buen-origen.cl{uri} permanent
+}
+
+www.buen-origen.cl {
+    reverse_proxy web:8080
+}
+```
+
+Con ambos archivos en la VM, ejecuta:
+
+```bash
+cd ~/buen-origen
+sudo docker compose config --quiet
+sudo docker compose pull
+sudo docker compose up -d
+sudo docker compose ps
+```
+
+En la salida, `web` debe aparecer como `healthy` y `caddy` como `Up`. Caddy guarda los certificados en el volumen `caddy_data`. Conserva ese volumen durante las actualizaciones. El HTTPS público llega hasta Caddy. NGINX conecta con el backend configurado en `API_UPSTREAM`, cuyo valor actual usa HTTP. [HTTPS automático de Caddy](https://caddyserver.com/docs/automatic-https)
+
+### Actualizar o volver a una versión anterior
+
+Publica una etiqueta nueva, por ejemplo `v2`, desde el Mac. En la VM, cambia la etiqueta de `image:` del servicio `web` y ejecuta:
+
+```bash
+cd ~/buen-origen
+sudo docker compose pull web && sudo docker compose up -d web
+sudo docker compose ps
+```
+
+Para volver a la versión anterior, restaura su etiqueta en el archivo y repite los comandos. El contenedor utiliza la versión indicada en Compose.
+
+### Comprobar el sitio
+
+Desde el Mac, verifica que el dominio apunta a la VM, que HTTPS responde y que la API del catálogo funciona.
+
+```bash
+dig +short www.buen-origen.cl A
+curl -I https://buen-origen.cl/
+curl -I https://www.buen-origen.cl/
+curl -fsS 'https://www.buen-origen.cl/api/products?page=0&size=1'
+```
+
+En la puesta en marcha verificamos `104.197.92.64` en DNS, `301` para la redirección del dominio raíz y `200` para el sitio y la API. Si hay un problema, revisa los registros desde `~/buen-origen` en la VM.
+
+```bash
+sudo docker compose logs --tail=80 caddy
+sudo docker compose logs --tail=80 web
+```
+
 ## Licencia
 
 Código bajo [licencia MIT](LICENSE).

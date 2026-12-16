@@ -1,0 +1,7 @@
+buen-origen.cl {
+	redir https://www.buen-origen.cl{uri} permanent
+}
+
+www.buen-origen.cl {
+	reverse_proxy web:8080
+}

@@ -33,8 +33,11 @@ const attributeGroups = new Map(
 type CardProps = {
   name: string;
   price: number;
+  originalPrice?: number;
+  presentation?: 'home' | 'catalog';
   href?: string;
   category?: string;
+  fileId?: string | null;
   available: boolean;
   rating: number | null;
   discount?: number;
@@ -42,7 +45,7 @@ type CardProps = {
   selection: Omit<CartItem, 'qty'>;
 };
 
-export function ShopCard({ name, price, href = productUrl({ name }), category, available, rating, discount, attributes = [], selection, }: CardProps) {
+export function ShopCard({ name, price, originalPrice, presentation, href = productUrl({ name }), category, fileId, available, rating, discount, attributes = [], selection, }: CardProps) {
 
   const add = useCart((state) => state.add);
   const favorite = useFavorites((state) => state.names.includes(name));
@@ -50,10 +53,14 @@ export function ShopCard({ name, price, href = productUrl({ name }), category, a
   const badges = attributes
     .filter((attribute) => attributeGroups.has(attribute))
     .slice(0, 2);
+  const detailed = Boolean(presentation);
+  const Heading = presentation === 'home' ? 'h3' : 'h2';
   const stars = Math.max(0, Math.min(5, Math.round(rating ?? 0)));
 
   return (
-    <article className="catalog-product shop-card hito-card">
+    <article
+      className={`catalog-product shop-card hito-card${detailed ? ' home-shelf-card' : ''}`}
+    >
       <div
         className={`hito-card-media${category || !findHitoProduct(localProductName(name)) ? ' hito-card-photo' : ''}`}
       >
@@ -62,6 +69,7 @@ export function ShopCard({ name, price, href = productUrl({ name }), category, a
             name={name}
             category={category}
             productId={selection.productId}
+            fileId={fileId}
           />
         </Link>
         <button
@@ -71,22 +79,32 @@ export function ShopCard({ name, price, href = productUrl({ name }), category, a
           aria-pressed={favorite}
           onClick={() => toggle(name)}
         >
-          <img src={hitoAsset('heart.svg')} alt="" />
+          <img
+            src={
+              detailed ? '/img/home-figma/heart.svg' : hitoAsset('heart.svg')
+            }
+            alt=""
+          />
         </button>
-        <button
-          type="button"
-          className="quick-add"
-          disabled={!available}
-          aria-label={`Agregar ${name} al carrito`}
-          onClick={() => add(selection)}
-        >
-          <img src={hitoAsset('cart-add.svg')} alt="" />
-        </button>
+        {!detailed && (
+          <button
+            type="button"
+            className="quick-add"
+            disabled={!available}
+            aria-label={`Agregar ${name} al carrito`}
+            onClick={() => add(selection)}
+          >
+            <img src={hitoAsset('cart-add.svg')} alt="" />
+          </button>
+        )}
+        {detailed && !available && (
+          <span className="home-card-stock">Producto no disponible</span>
+        )}
       </div>
       <div className="hito-card-heading">
-        <h2>
+        <Heading>
           <Link to={href}>{name}</Link>
-        </h2>
+        </Heading>
         {rating !== null && (
           <span
             className="hito-stars"
@@ -96,7 +114,11 @@ export function ShopCard({ name, price, href = productUrl({ name }), category, a
             {Array.from({ length: 5 }, (_, i) => (
               <img
                 key={i}
-                src={hitoAsset(i < stars ? 'star.svg' : 'star-empty.svg')}
+                src={
+                  detailed && i < stars
+                    ? '/img/home-figma/star.svg'
+                    : hitoAsset(i < stars ? 'star.svg' : 'star-empty.svg')
+                }
                 alt=""
               />
             ))}
@@ -105,6 +127,9 @@ export function ShopCard({ name, price, href = productUrl({ name }), category, a
       </div>
       <p className="card-price">
         {money(price)}
+        {detailed && originalPrice !== undefined && originalPrice > price && (
+          <del>{money(originalPrice)}</del>
+        )}
         {!!discount && <span className="card-discount">−{discount}%</span>}
       </p>
       {badges.length > 0 && (
@@ -112,21 +137,47 @@ export function ShopCard({ name, price, href = productUrl({ name }), category, a
           {badges.map((label) => {
 
             const group = attributeGroups.get(label);
-            const icon = attributeIcons[label];
+            const icon =
+              presentation === 'catalog' && group === 'Ambiental'
+                ? '/img/catalog-figma/attribute-leaf.svg'
+                : presentation === 'catalog' && group === 'Composición'
+                  ? '/img/catalog-figma/attribute-recycle.svg'
+                  : attributeIcons[label] &&
+                    hitoAsset(attributeIcons[label] + '.svg');
 
             return (
-              <li key={label} className={group && groupTones[group]}>
-                {icon && <img src={hitoAsset(icon + '.svg')} alt="" />}
+              <li
+                key={label}
+                className={group && groupTones[group]}
+                title={presentation === 'catalog' ? label : undefined}
+              >
+                {icon && <img src={icon} alt="" />}
                 <span>
-                  <strong>{label}</strong>
-                  <small>{group}</small>
+                  <strong>{presentation === 'catalog' ? group : label}</strong>
+                  <small>{presentation === 'catalog' ? label : group}</small>
                 </span>
               </li>
             );
           })}
         </ul>
       )}
-      {!available && (
+      {detailed && (
+        <button
+          className="home-button home-card-add"
+          type="button"
+          disabled={!available}
+          onClick={() => add(selection)}
+          aria-label={
+            available
+              ? 'Añadir ' + name + ' al carrito'
+              : name + ' no disponible'
+          }
+        >
+          {available ? 'Añadir a carrito' : 'Producto no disponible'}{' '}
+          {available && <img src="/img/home-figma/cart.svg" alt="" />}
+        </button>
+      )}
+      {!detailed && !available && (
         <p className="hito-stock">
           <img src={hitoAsset('unavailable.svg')} alt="" />
           Producto no disponible

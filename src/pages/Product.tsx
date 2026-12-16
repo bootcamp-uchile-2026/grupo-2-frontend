@@ -224,6 +224,7 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
               source={photo}
               category={remote ? category : undefined}
               productId={remote?.id}
+              fileId={remote?.primaryImageFileId}
               name={name}
               className={montana ? 'main-image hito-montana' : 'main-image'}
               priority

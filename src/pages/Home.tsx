@@ -1,214 +1,341 @@
-import { hitoAsset, hitoProducts } from '../data/hito3';
-import { ProductCard } from '../components/ProductCard';
-import { products } from '../data/products';
-import { BlogSection } from '../components/BlogSection';
-import { BannerImage } from '../components/BannerImage';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Carousel } from '../components/Carousel';
-import { Entrepreneurs } from '../components/Entrepreneurs';
+import { getAllProducts } from '../api/client';
+import type { ApiProduct } from '../api/client';
+import { BlogSection } from '../components/BlogSection';
+import { CatalogProductCard } from '../components/CatalogProductCard';
 import { Categories } from '../components/Categories';
+import { Entrepreneurs } from '../components/Entrepreneurs';
+import { Modal } from '../components/Modal';
+
+const artwork = '/img/home-figma/';
+
+const commitments = [
+  [
+    'recycle',
+    'Cero Residuos',
+    'Usamos ingredientes y materiales sustentables para crear productos que cuidan nuestro entorno y reducen los residuos.',
+  ],
+  [
+    'bunny',
+    'Cruelty Free',
+    'Productos respetuosos con los animales, elaborados sin ingredientes de origen animal y con alternativas conscientes.',
+  ],
+  [
+    'leaf',
+    'Libre de tóxicos',
+    'Priorizamos ingredientes de origen natural, evitando componentes que puedan ser perjudiciales para las personas y el medio ambiente.',
+  ],
+  [
+    'local',
+    'Productos locales',
+    'Conectamos a productores de Santiago con personas que buscan consumir local, apoyando el trabajo y las historias detrás de cada producto.',
+  ],
+];
+
+function HomeShelf({ title, products, to, status, }: { title: string; products: ApiProduct[]; to: string; status: 'loading' | 'error' | 'ready'; }) {
+
+  return (
+    <section className="home-shelf">
+      <header>
+        <h2>{title}</h2>
+        <Link className="home-link" to={to}>
+          Ver más <img src={artwork + 'arrow-green.svg'} alt="" />
+        </Link>
+      </header>
+      {status === 'loading' && <p role="status">Cargando productos…</p>}
+      {status === 'error' && (
+        <p role="status">El catálogo no está disponible por el momento.</p>
+      )}
+      {status === 'ready' && products.length === 0 && (
+        <p>No hay productos en esta selección por el momento.</p>
+      )}
+      <div className="home-shelf-grid">
+        {products.map((product) => (
+          <CatalogProductCard
+            key={product.id}
+            product={product}
+            presentation="home"
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
 
 export function Home() {
 
+  const [products, setProducts] = useState<ApiProduct[]>([]);
+  const [status, setStatus] = useState<'loading' | 'error' | 'ready'>(
+    'loading',
+  );
+  const [showProducers, setShowProducers] = useState(false);
+  const [showPoints, setShowPoints] = useState(false);
+
+  useEffect(() => {
+
+    const controller = new AbortController();
+
+    getAllProducts({ sortBy: 'id', sortDirection: 'ASC' }, controller.signal)
+      .then((data) => {
+
+        if (!controller.signal.aborted) {
+          setProducts(data);
+
+          setStatus('ready');
+        }
+      })
+      .catch(() => {
+
+        if (!controller.signal.aborted) {
+          setStatus('error');
+        }
+      });
+
+    return () => controller.abort();
+  }, []);
+
+  const popular = [...products]
+    .sort(
+      (a, b) => b.reviewCount - a.reviewCount || (b.rating ?? 0) - (a.rating ?? 0),
+    )
+    .slice(0, 8);
+  const offers = products
+    .filter(
+      (product) => product.available && product.finalPrice < product.price,
+    )
+    .slice(0, 8);
+  const gifts = products.filter(
+    (product) => product.available && [2, 5, 8].includes(product.categoryId),
+  );
+  const giftSelection = [2, 5, 8].flatMap((categoryId) => gifts
+      .filter((product) => product.categoryId === categoryId)
+      .slice(0, categoryId === 8 ? 2 : 3),
+  );
+
   return (
-    <main className="home-view">
-      <section className="hero">
-        <div className="hero-art" aria-hidden="true">
+    <main className="home-view redesigned-home">
+      <section className="home-hero">
+        <div className="home-hero-art" aria-hidden="true">
+          <div className="home-hero-scene">
+            <img
+              className="home-hero-olive"
+              src={artwork + 'hero-olive.svg'}
+              alt=""
+            />
+            <img
+              className="home-hero-orange"
+              src={artwork + 'hero-orange.svg'}
+              alt=""
+            />
+            <img
+              className="home-hero-people"
+              src={artwork + 'hero-producers.png'}
+              alt=""
+              fetchPriority="high"
+            />
+          </div>
           <img
-            className="hito-hero-olive"
-            src={hitoAsset('hero-olive.svg')}
+            className="home-hero-left"
+            src={artwork + 'hero-left.png'}
             alt=""
           />
           <img
-            className="hito-hero-orange"
-            src={hitoAsset('hero-orange.svg')}
+            className="home-hero-top"
+            src={artwork + 'hero-top.png'}
             alt=""
           />
           <img
-            className="hito-hero-producers"
-            src={hitoAsset('hero-producers.png')}
-            alt=""
-            fetchPriority="high"
-          />
-          <img
-            className="hito-hero-leaves left"
-            src={hitoAsset('hero-leaves.png')}
+            className="home-hero-right"
+            src={artwork + 'hero-right.png'}
             alt=""
           />
           <img
-            className="hito-hero-leaves right"
-            src={hitoAsset('hero-leaves.png')}
-            alt=""
-          />
-          <img
-            className="hito-hero-wave"
-            src={hitoAsset('hero-wave.svg')}
+            className="home-hero-wave"
+            src={artwork + 'hero-wave.svg'}
             alt=""
           />
         </div>
-        <div className="hero-copy">
-          <h1>
-            Cuidemos el planeta
-            <br />
-            una compra a la vez
-          </h1>
+        <div className="home-width home-hero-content">
+          <h1>Cuidemos el planeta una compra a la vez</h1>
           <p>
             Productos naturales, hechos con dedicación por una cooperativa de 8
             productores locales.
           </p>
-          <div className="hero-links">
-            <Link className="btn" to="/#huella-verde">
-              Conocer más <img src={hitoAsset('hero-arrow.svg')} alt="" />
+          <div className="home-hero-actions">
+            <Link className="home-button" to="/#huella-verde">
+              Conocer más <img src={artwork + 'button-leaf.svg'} alt="" />
             </Link>
-            <Link className="btn outline" to="/productos">
+            <Link className="home-button home-button-secondary" to="/productos">
               Ver productos
             </Link>
           </div>
         </div>
       </section>
+
       <Categories />
-      <section className="offer" aria-label="Ofertas destacadas">
-        <Carousel kind="offer" desktopCount={1} gap={0}>
-          <div className="offer-track">
-            <article className="offer-slide active">
-              <img src={hitoAsset('offer-care.jpg')} alt="" />
-              <span>
-                Cuidado personal <strong>Hasta 50% de descuento</strong>
-              </span>
-              <Link className="btn" to="/productos/cuidado-personal?ofertas=1">
-                Ver ofertas
-              </Link>
-            </article>
-            <article className="offer-slide">
-              <BannerImage category="ropa-y-accesorios" />
-              <span>Moda consciente para todos los días</span>
-              <Link className="btn" to="/productos/ropa-y-accesorios">
-                Ver colección
-              </Link>
-            </article>
-            <article className="offer-slide">
-              <BannerImage category="alimentos" />
-              <span>Descubre productos de origen local</span>
-              <Link className="btn" to="/productos/alimentos">
-                Ver productos
-              </Link>
-            </article>
-            <article className="offer-slide">
-              <BannerImage category="limpieza-del-hogar" />
-              <span>Elige reutilizar y reducir residuos</span>
-              <Link className="btn" to="/productos/limpieza-del-hogar">
-                Descubrir
-              </Link>
-            </article>
-            <article className="offer-slide">
-              <BannerImage category="decoracion-y-artesania" />
-              <span>Apoya a emprendedores de tu comunidad</span>
-              <Link className="btn" to="/productos/decoracion-y-artesania">
-                Ver productos
-              </Link>
-            </article>
+
+      <div className="home-width home-sections">
+        <section className="home-feature">
+          <img src={artwork + 'recycled.png'} alt="" loading="lazy" />
+          <div>
+            <h2>Conoce nuestra colección reciclada</h2>
+            <p>Productos sustentables para un hogar más consciente.</p>
+            <Link className="home-button" to="/productos?atributo=Reciclado">
+              Ir ahora <img src={artwork + 'arrow-white.svg'} alt="" />
+            </Link>
           </div>
-          <button
-            className="carousel-arrow prev"
-            type="button"
-            aria-label="Oferta anterior"
-          >
-            <img src={hitoAsset('offer-prev.svg')} alt="" />
-          </button>
-          <button
-            className="carousel-arrow next"
-            type="button"
-            aria-label="Oferta siguiente"
-          >
-            <img src={hitoAsset('offer-next.svg')} alt="" />
-          </button>
-          <div className="carousel-dots" aria-label="Seleccionar oferta">
-            <button className="active" aria-label="Oferta 1"></button>
-            <button aria-label="Oferta 2"></button>
-            <button aria-label="Oferta 3"></button>
-            <button aria-label="Oferta 4"></button>
-            <button aria-label="Oferta 5"></button>
-          </div>
-        </Carousel>
-      </section>
-      <section
-        className="section home-products"
-        aria-label="Productos destacados"
-      >
-        <div className="home-product-grid">
-          {products
-            .filter((p) => hitoProducts.slice(0, 7).some(({ name }) => name === p.name),
-            )
-            .map((p) => (
-              <ProductCard key={p.name} product={p} />
-            ))}
-          <Link className="btn home-products-more" to="/productos">
-            Más populares →
-          </Link>
-        </div>
-      </section>
-      <section id="compromiso" className="section commitments">
-        <h2 className="section-title">Nuestro compromiso</h2>
-        <div className="commitment-grid">
-          <article>
-            <div className="commitment-icon" aria-hidden="true">
-              <img
-                src="/img/figma/commitments-imgIconixtoSolidRecycle.svg"
-                alt=""
-              />
-            </div>
-            <h3>Cero Residuos</h3>
+        </section>
+
+        <HomeShelf
+          title="Más populares en Buen Origen"
+          products={popular}
+          to="/productos"
+          status={status}
+        />
+
+        <section
+          className="home-feature home-feature-reverse"
+          id="emprendedores"
+        >
+          <img src={artwork + 'producers.png'} alt="" loading="lazy" />
+          <div>
+            <h2>Detrás de cada producto, una historia.</h2>
             <p>
-              Productos reutilizables, sostenibles y respetuosos con el
-              medioambiente.
+              Conoce los emprendimientos locales que dan vida a Buen Origen.
             </p>
-          </article>
-          <article>
-            <div className="commitment-icon" aria-hidden="true">
+            <button
+              className="home-button"
+              type="button"
+              aria-expanded={showProducers}
+              onClick={() => setShowProducers(!showProducers)}
+            >
+              Conoce a nuestros productores{' '}
+              <img src={artwork + 'arrow-white.svg'} alt="" />
+            </button>
+          </div>
+        </section>
+
+        {showProducers && <Entrepreneurs embedded />}
+
+        <HomeShelf
+          title="Todas las ofertas de Buen Origen en un solo lugar"
+          products={offers}
+          to="/productos?ofertas=1"
+          status={status}
+        />
+
+        <section className="home-feature">
+          <img src={artwork + 'shipping.png'} alt="" loading="lazy" />
+          <div>
+            <h2>¡Múltiples productos, un solo envío!</h2>
+            <p>
+              Recibe tus productos favoritos en la puerta de tu casa, estés
+              donde estés en Chile.
+            </p>
+            <Link className="home-button" to="/productos">
+              Ir ahora <img src={artwork + 'arrow-white.svg'} alt="" />
+            </Link>
+          </div>
+        </section>
+
+        <HomeShelf
+          title="¡Regalos perfectos para esa persona especial!"
+          products={giftSelection}
+          to="/productos/decoracion-y-artesania"
+          status={status}
+        />
+      </div>
+
+      <div className="home-impact">
+        <div className="home-width">
+          <section className="home-footprint" id="huella-verde">
+            <h2>¿Qué es tu Huella Verde?</h2>
+            <p>
+              Cada producto tiene un impacto, desde su producción, hasta su
+              elaboración y transporte. Buen Origen convierte tus elecciones
+              conscientes en un impacto positivo.
+            </p>
+            <div className="home-footprint-process">
+              <figure>
+                <img src={artwork + 'production.png'} alt="" loading="lazy" />
+                <figcaption>Producción</figcaption>
+              </figure>
               <img
-                src="/img/figma/commitments-imgIconixtoLinearBunny.svg"
+                className="home-footprint-path"
+                src={artwork + 'footprint-path-1.svg'}
                 alt=""
               />
-            </div>
-            <h3>Cruelty Free</h3>
-            <p>Productos elaborados sin pruebas en animales.</p>
-          </article>
-          <article>
-            <div className="commitment-icon" aria-hidden="true">
+              <figure>
+                <img src={artwork + 'making.png'} alt="" loading="lazy" />
+                <figcaption>Elaboración</figcaption>
+              </figure>
               <img
-                src="/img/figma/commitments-imgIconixtoLinearLeaf.svg"
+                className="home-footprint-path"
+                src={artwork + 'footprint-path-2.svg'}
                 alt=""
               />
+              <figure>
+                <img src={artwork + 'transport.png'} alt="" loading="lazy" />
+                <figcaption>Transporte</figcaption>
+              </figure>
             </div>
-            <h3>Libre de Tóxicos</h3>
-            <p>Ingredientes que cuidan de ti y del medioambiente.</p>
-          </article>
-          <article>
-            <div className="commitment-icon" aria-hidden="true">
+            <div className="home-points">
               <img
-                src="/img/figma/commitments-imgIconixtoLinearUserGroup.svg"
+                className="home-points-logo"
+                src={artwork + 'points.png'}
                 alt=""
+                loading="lazy"
               />
+              <span className="home-points-line" aria-hidden="true">
+                <img src={artwork + 'points-line.svg'} alt="" />
+              </span>
+              <div>
+                <h3>Puntos Verdes</h3>
+                <p>¡Acumula con cada compra y canjéalos en nuevos productos!</p>
+              </div>
+              <button
+                className="home-button"
+                type="button"
+                onClick={() => setShowPoints(true)}
+              >
+                Conocer cómo funciona{' '}
+                <img src={artwork + 'points-arrow.svg'} alt="" />
+              </button>
             </div>
-            <h3>Marcas Locales</h3>
-            <p>Trabajamos con emprendedores y marcas locales.</p>
-          </article>
+          </section>
+
+          <section className="home-commitments" id="compromiso">
+            <h2>Nuestro compromiso en Buen Origen</h2>
+            <div className="home-commitment-grid">
+              {commitments.map(([icon, title, description]) => (
+                <article key={icon}>
+                  <div>
+                    <img src={artwork + 'commit-' + icon + '.svg'} alt="" />
+                  </div>
+                  <h3>{title}</h3>
+                  <p>{description}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <BlogSection />
         </div>
-      </section>
-      <section className="section footprint" id="huella-verde">
-        <h2>
-          ¿Qué es tu
-          <br />
-          Huella Verde?
-        </h2>
-        <p>
-          Es una forma simple de conocer el impacto positivo de cada compra:
-          materiales responsables, producción local, menos residuos y decisiones
-          más conscientes.
-        </p>
-      </section>
-      <Entrepreneurs />
-      <BlogSection />
+      </div>
+      {showPoints && (
+        <Modal
+          title="Cómo funcionan los Puntos Verdes"
+          onClose={() => setShowPoints(false)}
+        >
+          <p>
+            Acumulas Puntos Verdes al comprar. Consulta tu saldo y los
+            movimientos de tu cuenta en la sección Puntos Verdes. Si tienes
+            saldo suficiente, puedes usarlo como método de pago durante la
+            compra.
+          </p>
+        </Modal>
+      )}
     </main>
   );
 }

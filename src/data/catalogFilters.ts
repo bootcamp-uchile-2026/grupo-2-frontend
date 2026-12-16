@@ -69,7 +69,7 @@ export function filterOptions(category: string, type: string) {
 
   const matching = products.filter(
     (product) => product.department === category &&
-      categorySlug(product.category) === type,
+      (!type || categorySlug(product.category) === type),
   );
 
   function options(key: 'gender' | 'size' | 'color' | 'material') {
