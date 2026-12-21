@@ -20,7 +20,8 @@ export function Header({ openCart }: { openCart: () => void }) {
     !user &&
     (accessHeader ||
       location.pathname === '/' ||
-      /^\/productos(?:\/[^/]+)?$/.test(location.pathname));
+      ['/carrito', '/checkout'].includes(location.pathname) ||
+      /^\/productos(?:\/[^/]+){0,2}$/.test(location.pathname));
   const compactSearch = Boolean(user);
   const iconPath = compactSearch
     ? '/img/figma/header-signed-'

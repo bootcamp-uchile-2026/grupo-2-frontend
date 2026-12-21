@@ -5,7 +5,7 @@ import { ProductImage } from '../components/ProductImage';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { cartFootprint, selectCartTotal, useCart } from '../store/cart';
+import { cartFootprint, selectCartSubtotal, selectCartTotal, useCart } from '../store/cart';
 import { useAccount } from '../store/account';
 import type { Order } from '../store/account';
 import { money, productLabels } from '../data/products';
@@ -42,6 +42,7 @@ export function Checkout() {
   const cart = useCart((state) => state.cart);
   const setCart = useCart((state) => state.setCart);
   const total = useCart(selectCartTotal);
+  const subtotal = useCart(selectCartSubtotal);
   const notify = useCart((state) => state.notify);
   const { user, placeOrder } = useAccount();
   const [noNumber, setNoNumber] = useState(false);
@@ -53,6 +54,13 @@ export function Checkout() {
   const [completed, setCompleted] = useState<Order | null>(null);
   const earnedPoints = cartFootprint(cart).points;
   const [couponMessage, setCouponMessage] = useState('');
+  const [pointsOpen, setPointsOpen] = useState(false);
+  const [pointsDraft, setPointsDraft] = useState('');
+  const [redeemed, setRedeemed] = useState(0);
+  const maxPoints = Math.min(user?.points ?? 0, total);
+  const appliedPoints =
+    payment === 'Puntos Verdes' ? maxPoints : Math.min(redeemed, maxPoints);
+  const payable = total - appliedPoints;
 
   function confirm(event: FormEvent<HTMLFormElement>, data: ShippingData) {
 
@@ -70,7 +78,7 @@ export function Checkout() {
       return;
     }
 
-    if (!payment) {
+    if (!payment && appliedPoints !== total) {
       setPaymentError('Selecciona un método de pago para continuar.');
 
       return;
@@ -91,9 +99,10 @@ export function Checkout() {
       owner: user?.id || null,
       date: new Date().toISOString(),
       items: cart.map((item) => ({ ...item })),
-      total,
+      total: payable,
       points: earnedPoints,
-      payment,
+      redeemedPoints: payment === 'Puntos Verdes' ? total : appliedPoints,
+      payment: payable === 0 ? 'Puntos Verdes' : payment,
       address,
       delivery: estimatedDelivery(),
       status: 'Pedido recibido',
@@ -149,12 +158,6 @@ export function Checkout() {
         shipment ? 'checkout-flow checkout-flow-confirmed' : 'checkout-flow'
       }
     >
-      {!shipment && (
-        <div className="breadcrumbs">
-          <Link to="/">Home</Link> › <Link to="/carrito">Carrito</Link> ›
-          Resumen
-        </div>
-      )}
       <Steps active={shipment ? 2 : 1} />
       <main className="checkout-page">
         {shipment ? (
@@ -167,117 +170,259 @@ export function Checkout() {
           )
         ) : (
           <>
-            <h1>Resumen de tu compra</h1>
-            <section className="checkout-items">
-              {cart.map((item, i) => (
-                <div className="order-item" key={i}>
-                  <ProductImage
-                    name={item.name}
-                    source={
-                      item.name === 'Polerón Montana'
-                        ? hitoAsset('montana-cart.png')
-                        : undefined
-                    }
-                  />
-                  <div>
-                    <h3>{item.name}</h3>
-                    <p>
-                      {item.qty} unidad(es) · {productLabels(item).size}:{' '}
-                      {item.size} · {productLabels(item).color}: {item.color}
-                    </p>
-                    <strong>{money(item.price * item.qty)}</strong>
-                  </div>
-                </div>
-              ))}
-              <GreenFootprint items={cart} />
-            </section>
-            <ShippingForm
-              confirm={confirm}
-              noNumber={noNumber}
-              setNoNumber={setNoNumber}
-            />
-            <div className="checkout-payment-grid">
-              <section className="checkout-payment">
-                <div className="payment-method-panel">
-                  <h2 className="sr-only">Método de pago</h2>
-                  <div className="payment-options">
-                    {[
-                      ['Webpay', 'webpay'],
-                      ['PayPal', 'paypal'],
-                      ['Puntos Verdes', 'green-points'],
-                    ].map(([method, logo]) => (
-                      <label key={method}>
-                        <img src={hitoAsset(logo + '.png')} alt={method} />
-                        <input
-                          type="radio"
-                          name="pay"
-                          value={method}
-                          checked={payment === method}
-                          onChange={() => setPayment(method)}
-                        />
-                      </label>
-                    ))}
-                  </div>
-                </div>
-                <details className="demo-details">
-                  <summary>Probar un error de pago</summary>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={decline}
-                      onChange={(e) => setDecline(e.target.checked)}
-                    />{' '}
-                    Simular un pago rechazado
-                  </label>
-                </details>
-              </section>
-              <section className="checkout-summary">
-                <div className="checkout-coupon">
-                  <label htmlFor="checkout-coupon">
-                    ¿Tienes un cupón de descuento?
-                  </label>
-                  <div>
-                    <img src={hitoAsset('ticket.svg')} alt="" />
-                    <input
-                      id="checkout-coupon"
-                      placeholder="Ingresa tu cupón"
-                      onChange={() => setCouponMessage('')}
-                      onBlur={(event) => {
+            <h1>Envío y pago</h1>
+            <p className="purchase-subtitle">
+              Completa tus datos, elige el método de pago, y finaliza tu compra.
+            </p>
+            <div className="final-purchase-grid">
+              <div className="checkout-main-column">
+                <ShippingForm
+                  confirm={confirm}
+                  noNumber={noNumber}
+                  setNoNumber={setNoNumber}
+                />
 
-                        if (event.target.value.trim()) {
-                          setCouponMessage(
-                            'No hay un cupón válido para esta compra.',
-                          );
-                        }
-                      }}
-                    />
+                <section className="checkout-payment">
+                  <div className="payment-method-panel">
+                    <h2>
+                      <img src="/img/final-figma/card.svg" alt="" /> Pago
+                    </h2>
+                    <p>Selecciona la forma de pago que quieras.</p>
+                    <div className="payment-options">
+                      {[
+                        [
+                          'Webpay',
+                          'webpay',
+                          'Paga con tus tarjetas de débito o crédito.',
+                        ],
+                        [
+                          'PayPal',
+                          'paypal',
+                          'Paga de forma segura con tu cuenta PayPal.',
+                        ],
+                        [
+                          'Puntos Verdes',
+                          'points',
+                          'Usa tus puntos verdes para pagar tu compra.',
+                        ],
+                      ].map(([method, logo, description]) => (
+                        <label key={method}>
+                          <img
+                            src={`/img/final-figma/payment-${logo}.png`}
+                            alt=""
+                          />
+                          <span>
+                            <strong>{method}</strong>
+                            <small>{description}</small>
+                          </span>
+                          <input
+                            type="radio"
+                            name="pay"
+                            value={method}
+                            checked={payment === method}
+                            onChange={() => setPayment(method)}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                    <div className="points-redemption">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={pointsOpen && payment !== 'Puntos Verdes'}
+                          disabled={payment === 'Puntos Verdes'}
+                          onChange={(event) => {
+
+                            setPointsOpen(event.target.checked);
+
+                            if (!event.target.checked) {
+                              setRedeemed(0);
+                            }
+                          }}
+                        />{' '}
+                        ¿Quieres combinar tu medio de pago con canje de tus
+                        puntos?
+                      </label>
+                      {pointsOpen && payment !== 'Puntos Verdes' && (
+                        <div className="points-box">
+                          <h3>Canjea tus Puntos Verdes</h3>
+                          <p className="points-balance">
+                            Tu saldo disponible{' '}
+                            <strong>
+                              {(user?.points ?? 0).toLocaleString('es-CL')}{' '}
+                              puntos
+                            </strong>
+                          </p>
+                          <label htmlFor="points-amount">
+                            ¿Cuántos puntos quieres utilizar?
+                          </label>
+                          <div className="points-controls">
+                            <input
+                              id="points-amount"
+                              type="number"
+                              min="0"
+                              max={maxPoints}
+                              step="1"
+                              value={pointsDraft}
+                              onChange={(event) => setPointsDraft(event.target.value)
+                              }
+                            />
+                            <button
+                              type="button"
+                              className="btn secondary"
+                              onClick={() => setPointsDraft(String(maxPoints))}
+                            >
+                              Usar máximo
+                            </button>
+                          </div>
+                          <small>
+                            Máximo permitido en esta compra: {maxPoints} puntos.
+                          </small>
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={
+                              !user ||
+                              !Number.isInteger(Number(pointsDraft)) ||
+                              Number(pointsDraft) <= 0 ||
+                              Number(pointsDraft) > maxPoints
+                            }
+                            onClick={() => setRedeemed(Number(pointsDraft))}
+                          >
+                            Canjear puntos
+                          </button>
+                          {appliedPoints > 0 && (
+                            <p role="status">
+                              {appliedPoints} puntos aplicados{' '}
+                              <button
+                                type="button"
+                                className="text-link"
+                                onClick={() => setRedeemed(0)}
+                              >
+                                Quitar
+                              </button>
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  {couponMessage && <p role="status">{couponMessage}</p>}
-                </div>
-                <h2>Resumen de la compra</h2>
-                <div className="summary-row">
-                  <span>Subtotal</span>
-                  <strong>{money(total)}</strong>
-                </div>
-                <div className="summary-row">
-                  <span>Cupón de descuento</span>
-                  <span>$0</span>
-                </div>
-                <div className="summary-row summary-total">
-                  <span>Total a pagar</span>
-                  <strong>{money(total)}</strong>
-                </div>
-                <button
-                  className="btn confirm-order"
-                  type="submit"
-                  form="checkout-form"
-                >
-                  Confirmar y pagar
-                </button>
-                <Link className="btn secondary back-to-cart" to="/carrito">
-                  Volver al carrito
+                  <details className="demo-details">
+                    <summary>Probar un error de pago</summary>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={decline}
+                        onChange={(e) => setDecline(e.target.checked)}
+                      />{' '}
+                      Simular un pago rechazado
+                    </label>
+                  </details>
+                </section>
+              </div>
+              <aside className="final-purchase-sidebar">
+                <section className="checkout-summary">
+                  <h2>
+                    <img src="/img/final-figma/cart.svg" alt="" /> Tu pedido
+                  </h2>
+                  <section className="checkout-items">
+                    {cart.map((item, i) => (
+                      <div className="order-item" key={i}>
+                        <ProductImage
+                          name={item.name}
+                          category={item.category}
+                          productId={item.productId}
+                          fileId={item.fileId}
+                          source={
+                            item.name === 'Polerón Montana'
+                              ? hitoAsset('montana-cart.png')
+                              : undefined
+                          }
+                        />
+                        <div>
+                          <h3>{item.name}</h3>
+                          <p>
+                            {item.qty} unidad(es) · {productLabels(item).size}:{' '}
+                            {item.size} · {productLabels(item).color}:{' '}
+                            {item.color}
+                          </p>
+                          <strong>{money(item.price * item.qty)}</strong>
+                        </div>
+                      </div>
+                    ))}
+                  </section>
+
+                  <div className="checkout-coupon">
+                    <label htmlFor="checkout-coupon">Cupón de descuento</label>
+                    <div>
+                      <img src="/img/final-figma/ticket.svg" alt="" />
+                      <input
+                        id="checkout-coupon"
+                        placeholder="Ingresa tu cupón"
+                        onChange={() => setCouponMessage('')}
+                        onBlur={(event) => {
+
+                          if (event.target.value.trim()) {
+                            setCouponMessage(
+                              'No hay un cupón válido para esta compra.',
+                            );
+                          }
+                        }}
+                      />
+                      <button
+                        className="btn secondary"
+                        type="button"
+                        onClick={() => setCouponMessage(
+                            'No hay un cupón válido para esta compra.',
+                          )
+                        }
+                      >
+                        Aplicar
+                      </button>
+                    </div>
+                    {couponMessage && <p role="status">{couponMessage}</p>}
+                  </div>
+
+                  <div className="summary-row">
+                    <span>Subtotal</span>
+                    <strong>{money(subtotal)}</strong>
+                  </div>
+                  <div className="summary-row">
+                    <span>Descuentos</span>
+                    <span>−{money(subtotal - total)}</span>
+                  </div>
+                  {appliedPoints > 0 && (
+                    <div className="summary-row">
+                      <span>Canje Puntos Verdes</span>
+                      <strong>−{money(appliedPoints)}</strong>
+                    </div>
+                  )}
+                  <div className="summary-row">
+                    <span>Envío</span>
+                    <span>Sin costo en demostración</span>
+                  </div>
+                  <div className="summary-row summary-total">
+                    <span>Total</span>
+                    <strong>{money(payable)}</strong>
+                  </div>
+                  <button
+                    className="btn confirm-order"
+                    type="submit"
+                    form="checkout-form"
+                  >
+                    Completar compra{' '}
+                    <img src="/img/home-figma/arrow-white.svg" alt="" />
+                  </button>
+                  <p className="safe-purchase">
+                    <img src="/img/final-figma/lock.svg" alt="" /> Compra segura
+                  </p>
+                </section>
+                <GreenFootprint items={cart} compact />
+                <Link className="text-link final-continue" to="/carrito">
+                  Volver al carrito{' '}
+                  <img src="/img/final-figma/undo.svg" alt="" />
                 </Link>
-              </section>
+              </aside>
             </div>
           </>
         )}

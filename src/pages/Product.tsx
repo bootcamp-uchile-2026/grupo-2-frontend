@@ -1,4 +1,3 @@
-import { BannerImage } from '../components/BannerImage';
 import { GreenFootprint } from '../components/GreenFootprint';
 import { findHitoProduct, hitoAsset, sustainabilityGroups } from '../data/hito3';
 import { ProductImage } from '../components/ProductImage';
@@ -139,7 +138,7 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
       ) || (sizes.length === 1 ? sizes[0] : ''),
     ),
     [qty, setQty] = useState(item?.qty || 1),
-    [tab, setTab] = useState('valoraciones');
+    [tab, setTab] = useState('materiales');
 
   function submit() {
 
@@ -165,6 +164,9 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
         {
           name,
           productId: remote?.id,
+          category,
+          fileId: remote?.primaryImageFileId,
+          originalPrice: remote?.price,
           price,
           color,
           size,
@@ -193,14 +195,6 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
         <Link to={`/productos/${category}`}>{selectedCategory?.name}</Link> ›{' '}
         <strong>{name}</strong>
       </div>
-      {montana && (
-        <div className="category-hero hito-product-banner">
-          <BannerImage category={category} />
-          <Link className="btn" to={`/productos/${category}`}>
-            Ver colección
-          </Link>
-        </div>
-      )}
       <main className="product-view">
         <section className="product-main">
           <div className="gallery">
@@ -238,6 +232,11 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
                 <span className="card-discount">−{discount}%</span>
               )}
             </div>
+            {remote && remote.price > price && (
+              <del className="product-original-price">
+                {money(remote.price)}
+              </del>
+            )}
             <p className="product-description">
               {product?.description ||
                 (remote
@@ -318,17 +317,19 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
               </button>
             </div>
             <br />
-            <button
-              className="btn add-product"
-              disabled={!available}
-              onClick={submit}
-            >
-              {!available
-                ? 'Producto no disponible'
-                : item
-                  ? 'Actualizar carrito'
-                  : 'Agregar a carrito'}
-            </button>
+            <GreenFootprint
+              items={[
+                {
+                  name,
+                  price,
+                  color,
+                  size,
+                  qty,
+                  co2Avoided: remote?.co2Avoided,
+                  greenPoints: remote?.greenPoints,
+                },
+              ]}
+            />
             {!item && available && (
               <button
                 className="btn buy-now"
@@ -344,24 +345,29 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
                 Comprar ahora
               </button>
             )}
-            <GreenFootprint
-              items={[
-                {
-                  name,
-                  price,
-                  color,
-                  size,
-                  qty,
-                  co2Avoided: remote?.co2Avoided,
-                  greenPoints: remote?.greenPoints,
-                },
-              ]}
-            />
+            <button
+              className="btn add-product"
+              disabled={!available}
+              onClick={submit}
+            >
+              {!available
+                ? 'Producto no disponible'
+                : item
+                  ? 'Actualizar carrito'
+                  : 'Agregar a carrito'}
+            </button>
           </div>
         </section>
         <section className="tabs">
+          <h2>Conoce lo que hay detrás de tu producto</h2>
+          <p>Cada elección cuenta. Descubre el impacto de la tuya.</p>
           <div className="tab-list">
-            {['materiales', 'elaboracion', 'valoraciones'].map((t) => (
+            {[
+              'sustentabilidad',
+              'materiales',
+              'elaboracion',
+              'valoraciones',
+            ].map((t) => (
               <button
                 key={t}
                 className={`tab${tab === t ? ' active' : ''}`}
@@ -372,6 +378,18 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
                   : t[0].toUpperCase() + t.slice(1)}
               </button>
             ))}
+          </div>
+          <div className="tab-panel" hidden={tab !== 'sustentabilidad'}>
+            <h2>Sustentabilidad</h2>
+            {productTags.length ? (
+              <ul>
+                {productTags.map((tag) => (
+                  <li key={tag}>{tag}</li>
+                ))}
+              </ul>
+            ) : (
+              <p>Información de sustentabilidad no disponible.</p>
+            )}
           </div>
           <div className="tab-panel" hidden={tab !== 'materiales'}>
             <h2>Materiales conscientes</h2>

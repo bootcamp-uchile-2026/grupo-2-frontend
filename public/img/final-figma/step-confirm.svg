@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="82" height="82" viewBox="0 0 82 82" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Confirmation Step">
+<circle id="Step Background" cx="41" cy="41" r="41" fill="#1E3728"/>
+<g id="iconixto/line/Essentials/tick">
+<rect id="VFS" opacity="0" x="25" y="25" width="1.33333" height="1.33333" fill="#363538"/>
+<rect id="VFP" opacity="0" x="25" y="25" width="1.33333" height="1.33333" fill="#363538"/>
+<rect id="VSS" opacity="0" x="25" y="25" width="1.33333" height="1.33333" stroke-linecap="round" stroke="#363538"/>
+<path id="VSP (Stroke)" d="M49.6185 33.6328C50.005 33.2384 50.6394 33.2319 51.0339 33.6185C51.4283 34.005 51.4347 34.6394 51.0482 35.0339L39.8854 46.4232C38.4478 47.8901 36.0861 47.8899 34.6484 46.4232L30.9518 42.6523C30.5657 42.258 30.5722 41.6248 30.9661 41.2383C31.3606 40.8517 31.9949 40.8582 32.3815 41.2526L36.0768 45.0234C36.7303 45.6899 37.8036 45.6901 38.457 45.0234L49.6185 33.6328Z" fill="white"/>
+</g>
+</g>
+</svg>

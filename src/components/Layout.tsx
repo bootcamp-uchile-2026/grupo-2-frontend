@@ -1,10 +1,11 @@
+import { GreenFootprint } from './GreenFootprint';
 import { CartOptions } from './CartOptions';
 import { ProductImage } from './ProductImage';
 import { useEffect } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { Header } from './Header/Header';
 import { Footer } from './Footer';
-import { selectCartCount, useCart } from '../store/cart';
+import { selectCartCount, selectCartSubtotal, selectCartTotal, useCart } from '../store/cart';
 import { money, products, quickSelection } from '../data/products';
 import { AuthForm } from './AuthForm';
 import { Modal } from './Modal';
@@ -14,6 +15,8 @@ export function Layout({ layer, setLayer, }: { layer: string; setLayer: (layer: 
   const cart = useCart((state) => state.cart);
   const setCart = useCart((state) => state.setCart);
   const count = useCart(selectCartCount);
+  const total = useCart(selectCartTotal);
+  const subtotal = useCart(selectCartSubtotal);
   const add = useCart((state) => state.add);
   const message = useCart((state) => state.message);
   const notify = useCart((state) => state.notify);
@@ -44,11 +47,16 @@ export function Layout({ layer, setLayer, }: { layer: string; setLayer: (layer: 
       </div>
       {layer === 'cart' && (
         <Modal title={`Tu carrito (${count})`} onClose={() => setLayer('')}>
-          <div className="drawer-content">
+          <div className="drawer-content final-cart-drawer">
             {cart.length ? (
               cart.map((p, i) => (
                 <article className="drawer-item" key={i}>
-                  <ProductImage name={p.name} />
+                  <ProductImage
+                    name={p.name}
+                    category={p.category}
+                    productId={p.productId}
+                    fileId={p.fileId}
+                  />
                   <div>
                     <strong>{p.name}</strong>
                     <p>Producto sustentable de producción local.</p>
@@ -92,7 +100,7 @@ export function Layout({ layer, setLayer, }: { layer: string; setLayer: (layer: 
                           notify(p.name + ' se eliminó del carrito');
                         }}
                       >
-                        Eliminar
+                        <img src="/img/final-figma/trash.svg" alt="" />
                       </button>
                     </div>
                   </div>
@@ -104,13 +112,42 @@ export function Layout({ layer, setLayer, }: { layer: string; setLayer: (layer: 
                 <p>Agrega un producto para comenzar tu compra.</p>
               </div>
             )}
+            {cart.length > 0 && (
+              <>
+                <GreenFootprint items={cart} compact />
+                <div className="final-drawer-summary">
+                  <div className="summary-row">
+                    <span>Subtotal</span>
+                    <strong>{money(subtotal)}</strong>
+                  </div>
+                  <div className="summary-row">
+                    <span>Descuentos</span>
+                    <strong>−{money(subtotal - total)}</strong>
+                  </div>
+                  <div className="summary-row">
+                    <span>Envío</span>
+                    <span>Se calcula al finalizar</span>
+                  </div>
+                  <div className="summary-row summary-total">
+                    <span>Total</span>
+                    <strong>{money(total)}</strong>
+                  </div>
+                </div>
+              </>
+            )}
             <Link
-              className="btn secondary drawer-primary-action"
+              className="btn drawer-primary-action"
               to="/carrito"
               onClick={() => setLayer('')}
             >
-              Ir al carrito
+              Ir a pagar
             </Link>
+            <button
+              className="text-link final-continue"
+              onClick={() => setLayer('')}
+            >
+              Seguir comprando
+            </button>
             <section className="drawer-recommendations">
               <h2>Recomendados</h2>
               <div

@@ -32,6 +32,9 @@ export function CatalogProductCard({ product, presentation, }: { product: ApiPro
       selection={{
         name: product.name,
         productId: product.id,
+        category,
+        fileId: product.primaryImageFileId,
+        originalPrice: product.price,
         size: selection.size,
         color: selection.color,
         price: product.finalPrice,

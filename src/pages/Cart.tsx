@@ -4,8 +4,8 @@ import { CartOptions } from '../components/CartOptions';
 import { ProductImage } from '../components/ProductImage';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { money, productLabels, products } from '../data/products';
-import { readItems, selectCartTotal, useCart } from '../store/cart';
+import { money, productAttributes, productLabels, products } from '../data/products';
+import { cartFootprint, readItems, selectCartSubtotal, selectCartTotal, useCart } from '../store/cart';
 import { useAccount } from '../store/account';
 import { Steps } from '../components/Steps';
 import { EmptyIllustration } from '../components/EmptyIllustration';
@@ -16,6 +16,7 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
   const cart = useCart((state) => state.cart);
   const setCart = useCart((state) => state.setCart);
   const total = useCart(selectCartTotal);
+  const subtotal = useCart(selectCartSubtotal);
   const notify = useCart((state) => state.notify);
   const add = useCart((state) => state.add);
   const { user } = useAccount();
@@ -68,108 +69,155 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
 
   return (
     <>
-      {cart.length > 0 && (
-        <div className="breadcrumbs">
-          <Link to="/">Home</Link> › Carrito
-        </div>
-      )}
       {cart.length > 0 && <Steps active={0} />}
       <main className="cart-page">
         {cart.length ? (
           <>
-            <h1>Tu carrito</h1>
+            <h1>Resumen del carrito</h1>
+            <p className="purchase-subtitle">
+              Revisa tus productos y continúa con tu compra.
+            </p>
             {error && (
               <p className="form-error" role="alert">
                 {error}
               </p>
             )}
-            <div id="cart-lines">
-              {cart.map((p, i) => (
-                <article className="cart-line" key={`${p.name}-${i}`}>
-                  <ProductImage
-                    name={p.name}
-                    source={
-                      p.name === 'Polerón Montana'
-                        ? hitoAsset('montana-cart.png')
-                        : undefined
-                    }
-                  />
-                  <div className="cart-line-info">
-                    <h3>{p.name}</h3>
-                    <p>
-                      {
-                        products.find(({ name }) => name === p.name)
-                          ?.description
+            <div className="final-purchase-grid">
+              <div id="cart-lines">
+                {cart.map((p, i) => (
+                  <article className="cart-line" key={`${p.name}-${i}`}>
+                    <ProductImage
+                      name={p.name}
+                      source={
+                        p.name === 'Polerón Montana'
+                          ? hitoAsset('montana-cart.png')
+                          : undefined
                       }
-                    </p>
-                    <CartOptions index={i} />
-                    <p>{money(p.price)}</p>
-                    <div className="cart-item-actions">
+                    />
+                    <div className="cart-line-info">
+                      <h3>{p.name}</h3>
+                      <p>
+                        {
+                          products.find(({ name }) => name === p.name)
+                            ?.description
+                        }
+                      </p>
+                      <CartOptions index={i} />
+                      {p.category && (
+                        <Link
+                          className="text-link"
+                          aria-label={`Editar variantes de ${p.name}`}
+                          to={`/productos/${p.category}/producto?name=${encodeURIComponent(p.name)}${p.productId ? '&id=' + p.productId : ''}&edit=${i}`}
+                        >
+                          <img src="/img/final-figma/edit.svg" alt="" />
+                        </Link>
+                      )}
+                      <div className="final-cart-tags">
+                        {productAttributes(p.name)
+                          .slice(0, 2)
+                          .map((attribute) => (
+                            <span key={attribute}>{attribute}</span>
+                          ))}
+                      </div>
+                      <p className="final-line-impact">
+                        {cartFootprint([p]).co2 !== null &&
+                          `${cartFootprint([p]).co2?.toLocaleString('es-CL')} kg CO₂ ahorrados · `}
+                        +{cartFootprint([p]).points} Puntos Verdes
+                      </p>
+                      <p className="final-line-price">
+                        <strong>{money(p.price * p.qty)}</strong>
+                        {p.originalPrice && p.originalPrice > p.price ? (
+                          <del>{money(p.originalPrice * p.qty)}</del>
+                        ) : null}
+                      </p>
+                      <div className="cart-item-actions">
+                        <button
+                          type="button"
+                          className="favorite-toggle"
+                          aria-label="Guardar para después"
+                          onClick={() => save(i)}
+                        >
+                          <img src={hitoAsset('heart.svg')} alt="" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="quantity">
                       <button
-                        type="button"
-                        className="favorite-toggle"
-                        aria-label="Guardar para después"
-                        onClick={() => save(i)}
+                        aria-label={`Disminuir cantidad de ${p.name}`}
+                        onClick={() => setCart((current) => current.map((x, index) => index === i
+                                ? { ...x, qty: Math.max(1, x.qty - 1) }
+                                : x,
+                            ),
+                          )
+                        }
                       >
-                        <img src={hitoAsset('heart.svg')} alt="" />
+                        −
+                      </button>
+                      <span>{p.qty}</span>
+                      <button
+                        aria-label={`Aumentar cantidad de ${p.name}`}
+                        onClick={() => setCart((current) => current.map((x, index) => index === i ? { ...x, qty: x.qty + 1 } : x,
+                            ),
+                          )
+                        }
+                      >
+                        +
                       </button>
                     </div>
-                  </div>
-                  <div className="quantity">
+                    <strong className="line-total">
+                      {money(p.price * p.qty)}
+                    </strong>
                     <button
-                      aria-label={`Disminuir cantidad de ${p.name}`}
-                      onClick={() => setCart((current) => current.map((x, index) => index === i
-                              ? { ...x, qty: Math.max(1, x.qty - 1) }
-                              : x,
-                          ),
-                        )
-                      }
-                    >
-                      −
-                    </button>
-                    <span>{p.qty}</span>
-                    <button
-                      aria-label={`Aumentar cantidad de ${p.name}`}
-                      onClick={() => setCart((current) => current.map((x, index) => index === i ? { ...x, qty: x.qty + 1 } : x,
-                          ),
-                        )
-                      }
-                    >
-                      +
-                    </button>
-                  </div>
-                  <strong className="line-total">
-                    {money(p.price * p.qty)}
-                  </strong>
-                  <button
-                    className="remove"
-                    aria-label={`Eliminar ${p.name}`}
-                    onClick={() => {
+                      className="remove"
+                      aria-label={`Eliminar ${p.name}`}
+                      onClick={() => {
 
-                      setCart((current) => current.filter((_, index) => index !== i),
-                      );
+                        setCart((current) => current.filter((_, index) => index !== i),
+                        );
 
-                      notify(`${p.name} se eliminó del carrito`);
-                    }}
-                  >
-                    <img src={hitoAsset('trash.svg')} alt="" />
-                  </button>
-                </article>
-              ))}
-            </div>
-            <div className="subtotal">
-              Subtotal: <strong>{money(total)}</strong>
-            </div>
-            <div className="cart-bottom">
-              <GreenFootprint items={cart} />
-              <div className="cart-buttons">
-                <Link className="btn outline" to="/productos">
-                  Seguir comprando
-                </Link>
-                <button className="btn checkout-trigger" onClick={pay}>
-                  Ir a pagar
-                </button>
+                        notify(`${p.name} se eliminó del carrito`);
+                      }}
+                    >
+                      <img src="/img/final-figma/trash.svg" alt="" />
+                    </button>
+                  </article>
+                ))}
               </div>
+              <aside className="final-purchase-sidebar">
+                <section className="checkout-summary">
+                  <h2>Resumen de compra</h2>
+                  <div className="summary-row">
+                    <span>
+                      Subtotal ({cart.reduce((sum, item) => sum + item.qty, 0)}{' '}
+                      Productos)
+                    </span>
+                    <strong>{money(subtotal)}</strong>
+                  </div>
+                  <div className="summary-row">
+                    <span>Descuentos</span>
+                    <strong>−{money(subtotal - total)}</strong>
+                  </div>
+                  <p className="shipping-estimate">
+                    Envío: se calcula al finalizar
+                  </p>
+                  <div className="summary-row summary-total">
+                    <span>Total estimado</span>
+                    <strong>{money(total)}</strong>
+                  </div>
+                  <button className="btn checkout-trigger" onClick={pay}>
+                    Ir a pagar{' '}
+                    <img src="/img/home-figma/arrow-white.svg" alt="" />
+                  </button>
+                  <p className="safe-purchase">
+                    <img src="/img/final-figma/lock.svg" alt="" /> Compra segura
+                  </p>
+                </section>
+                <GreenFootprint items={cart} compact />
+                <Link className="text-link final-continue" to="/productos">
+                  Seguir comprando{' '}
+                  <img src="/img/final-figma/undo.svg" alt="" />
+                </Link>
+              </aside>
             </div>
           </>
         ) : (
@@ -187,7 +235,12 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
             {saved.length ? (
               saved.map((item, i) => (
                 <article className="panel saved-item" key={i}>
-                  <ProductImage name={item.name} />
+                  <ProductImage
+                    name={item.name}
+                    category={item.category}
+                    productId={item.productId}
+                    fileId={item.fileId}
+                  />
                   <div>
                     <h3>{item.name}</h3>
                     <p>

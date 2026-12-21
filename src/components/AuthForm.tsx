@@ -44,14 +44,6 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
       return;
     }
 
-    if (creating && password !== data.get('confirm')) {
-      setField('confirm');
-
-      setError('Las contraseñas no coinciden.');
-
-      return;
-    }
-
     setField('');
 
     setBusy(true);
@@ -76,6 +68,8 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
 
         setCreating(false);
       } else if (creating && cause instanceof ApiError && cause.status === 409) {
+        setField('email');
+
         setError(
           'Ya existe una cuenta con este correo. Puedes iniciar sesión.',
         );
@@ -143,11 +137,20 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             type="email"
             required
             autoComplete="email"
+            aria-invalid={field === 'email'}
+            aria-describedby={
+              field === 'email' ? 'auth-email-error' : undefined
+            }
             defaultValue={registeredEmail}
             placeholder={
               creating ? 'nombre@ejemplo.com' : 'Ingresa tu correo electrónico'
             }
           />
+          {field === 'email' && (
+            <small id="auth-email-error" className="access-error" role="alert">
+              {error}
+            </small>
+          )}
         </label>
         <label>
           {creating ? 'Crea una contraseña' : 'Contraseña'}
@@ -177,32 +180,13 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
         </label>
         {creating && (
           <>
-            <label>
-              Confirma tu contraseña
-              <input
-                name="confirm"
-                placeholder="Mínimo 8 caracteres"
-                aria-invalid={field === 'confirm'}
-                aria-describedby={
-                  field === 'confirm' ? 'auth-confirm-error' : undefined
-                }
-                type="password"
-                required
-                autoComplete="new-password"
-              />
-            </label>
-            {field === 'confirm' && (
-              <small
-                id="auth-confirm-error"
-                className="access-error"
-                role="alert"
-              >
-                {error}
-              </small>
-            )}
             <label className="auth-privacy">
               <input name="privacyAccepted" type="checkbox" required />
-              <span>Acepto la política de privacidad.</span>
+              <span>
+                Al crear una cuenta, aceptas los{' '}
+                <strong>Términos y condiciones</strong>, y nuestra{' '}
+                <strong>Política de privacidad.</strong>
+              </span>
             </label>
           </>
         )}
@@ -228,9 +212,8 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
         disabled={busy}
         onClick={() => setProvider('Google')}
       >
-        {creating && <img src="/img/access-figma/google-register.svg" alt="" />}
+        <img src="/img/final-figma/google.svg" alt="" />
         Continuar con Google
-        {!creating && <img src="/img/access-figma/google.svg" alt="" />}
       </button>
       <div className="auth-secondary-actions">
         <div className="auth-switch">
