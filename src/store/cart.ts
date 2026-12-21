@@ -5,6 +5,9 @@ import { products, quickSelection } from '../data/products';
 export type CartItem = {
   name: string;
   productId?: number;
+  category?: string;
+  fileId?: string | null;
+  originalPrice?: number;
   price: number;
   size: string;
   color: string;
@@ -132,6 +135,11 @@ export function useCart<T>(selector: (state: CartState) => T) {
 export const selectCartCount = ({ cart }: CartState) => cart.reduce((count, item) => count + item.qty, 0);
 
 export const selectCartTotal = ({ cart }: CartState) => cart.reduce((total, item) => total + item.price * item.qty, 0);
+
+export const selectCartSubtotal = ({ cart }: CartState) => cart.reduce(
+    (total, item) => total + Math.max(item.price, item.originalPrice ?? item.price) * item.qty,
+    0,
+  );
 
 export function cartFootprint(items: CartItem[]) {
 

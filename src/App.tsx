@@ -24,6 +24,7 @@ import './ux-alignment.css';
 import './hito3.css';
 import './pages/Home.css';
 import './pages/Catalog.css';
+import './pages/Purchase.css';
 import { Favorites } from './pages/Favorites';
 
 function LegacyRedirect({ to }: { to: string }) {

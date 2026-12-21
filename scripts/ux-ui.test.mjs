@@ -27,8 +27,13 @@ const server = await createServer({
   configFile: false,
   server: { middlewareMode: true, hmr: false },
 });
-const { cartStore, readItems, selectCartCount, selectCartTotal } =
-  await server.ssrLoadModule('/src/store/cart.ts');
+const {
+  cartStore,
+  readItems,
+  selectCartCount,
+  selectCartSubtotal,
+  selectCartTotal,
+} = await server.ssrLoadModule('/src/store/cart.ts');
 const { AccountContext, passwordHash, passwordValid } =
   await server.ssrLoadModule('/src/store/account.ts');
 const { Product } = await server.ssrLoadModule('/src/pages/Product.tsx');
@@ -701,4 +706,20 @@ test('Carrito y panel lateral muestran variantes sin edición y permiten elimina
       );
     }
   }
+});
+
+test('El resumen conserva precios antiguos y calcula descuentos reales del catálogo', () => {
+  const state = {
+    cart: [
+      {
+        name: 'Producto con descuento',
+        price: 8000,
+        originalPrice: 10000,
+        qty: 2,
+      },
+      { name: 'Producto guardado antes del cambio', price: 5000, qty: 1 },
+    ],
+  };
+  assert.equal(selectCartSubtotal(state), 25000);
+  assert.equal(selectCartTotal(state), 21000);
 });

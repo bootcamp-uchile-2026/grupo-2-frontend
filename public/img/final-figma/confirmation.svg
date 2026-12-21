@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="90" height="90" viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Confirmation Icon">
+<circle id="Ellipse 19" cx="45" cy="45" r="45" fill="#C7CBB1"/>
+<circle id="Ellipse 20" cx="44.75" cy="44.75" r="32.75" stroke-width="2" stroke="#1E3728"/>
+<g id="iconixto/solid/Essentials/tick">
+<path id="VFP" d="M52.5414 38.5542C52.8797 38.2091 53.4347 38.2035 53.7799 38.5417C54.125 38.8799 54.1306 39.435 53.7924 39.7802L44.025 49.7458C42.7671 51.0293 40.7006 51.0292 39.4426 49.7458L36.2081 46.4463C35.8702 46.1013 35.8759 45.5472 36.2206 45.209C36.5658 44.8708 37.1208 44.8764 37.4591 45.2216L40.6925 48.521C41.2643 49.1042 42.2034 49.1044 42.7752 48.521L52.5414 38.5542Z" fill="#1E3728"/>
+<path id="VSP (Stroke)" opacity="0" d="M32.1667 32.1667H31V31H32.1667V32.1667Z" fill="#1E3728"/>
+<rect id="VSS" opacity="0" x="31" y="31" width="1.16667" height="1.16667" fill="#1E3728"/>
+<rect id="VFS" opacity="0" x="31" y="31" width="1.16667" height="1.16667" fill="#1E3728"/>
+</g>
+</g>
+</svg>

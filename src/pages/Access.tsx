@@ -10,7 +10,7 @@ function AccessLayout({ children }: { children: ReactNode }) {
   return (
     <main className="access-layout">
       <div className="access-illustration">
-        <img src="/img/access-figma/illustration.png" alt="" />
+        <img src="/img/final-figma/access.png" alt="" />
       </div>
       <div className="access-panel">
         <div className="access-content">{children}</div>

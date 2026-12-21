@@ -2,13 +2,19 @@ import { hitoAsset } from '../data/hito3';
 import { cartFootprint } from '../store/cart';
 import type { CartItem } from '../store/cart';
 
-export function GreenFootprint({ items }: { items: CartItem[] }) {
+export function GreenFootprint({ items, compact = false, }: { items: CartItem[]; compact?: boolean; }) {
 
   const { co2, points } = cartFootprint(items);
 
   return (
-    <aside className="hito-footprint" aria-label="Tu Huella Verde">
-      <h2>Tu Huella Verde</h2>
+    <aside
+      className={compact ? 'hito-footprint final-footprint' : 'hito-footprint'}
+      aria-label="Tu Huella Verde"
+    >
+      <h2>
+        {compact && <img src="/img/final-figma/points.png" alt="" />}
+        {compact ? 'Tu huella verde con esta compra' : 'Tu Huella Verde'}
+      </h2>
       <div className="hito-footprint-cards">
         <div>
           <img src={hitoAsset('cloud.svg')} alt="" />

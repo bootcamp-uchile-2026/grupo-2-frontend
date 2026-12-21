@@ -3,7 +3,10 @@ import { Link, useLocation } from 'react-router-dom';
 export function Footer() {
 
   const pathname = useLocation().pathname;
-  const home = pathname === '/' || /^\/productos(?:\/[^/]+)?$/.test(pathname);
+  const home =
+    pathname === '/' ||
+    ['/carrito', '/checkout'].includes(pathname) ||
+    /^\/productos(?:\/[^/]+){0,2}$/.test(pathname);
 
   return (
     <footer className="site-footer">

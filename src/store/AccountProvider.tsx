@@ -216,7 +216,9 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         points:
           Math.max(
             0,
-            user.points - (order.payment === 'Puntos Verdes' ? order.total : 0),
+            user.points -
+              (order.redeemedPoints ??
+                (order.payment === 'Puntos Verdes' ? order.total : 0)),
           ) + order.points,
       });
     }

@@ -5,8 +5,8 @@ import type { ShippingData } from './shippingSchema';
 
 export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (event: FormEvent<HTMLFormElement>, data: ShippingData) => void; noNumber: boolean; setNoNumber: (value: boolean) => void; }) {
 
-  const [identificationOpen, setIdentificationOpen] = useState(false);
-  const [shippingOpen, setShippingOpen] = useState(false);
+  const [identificationOpen, setIdentificationOpen] = useState(true);
+  const [shippingOpen, setShippingOpen] = useState(true);
   const formRef = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const touched = useRef(new Set<string>());
@@ -126,7 +126,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             aria-controls="identification-fields"
             onClick={() => setIdentificationOpen(!identificationOpen)}
           >
-            Identificación
+            <img src="/img/final-figma/user.svg" alt="" /> Identificación
             <svg
               className="checkout-chevron"
               viewBox="0 0 24 24"
@@ -147,7 +147,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
           hidden={!identificationOpen}
         >
           <label>
-            <span className="sr-only">Nombre</span>
+            <span className="checkout-field-label">Nombre</span>
             <input
               name="firstName"
               aria-invalid={Boolean(errors.firstName)}
@@ -161,7 +161,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('firstName')}
           </label>
           <label>
-            <span className="sr-only">Apellido</span>
+            <span className="checkout-field-label">Apellido</span>
             <input
               name="lastName"
               aria-invalid={Boolean(errors.lastName)}
@@ -173,7 +173,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('lastName')}
           </label>
           <label className="wide">
-            <span className="sr-only">Correo electrónico</span>
+            <span className="checkout-field-label">Correo electrónico</span>
             <input
               name="email"
               aria-invalid={Boolean(errors.email)}
@@ -186,7 +186,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('email')}
           </label>
           <label>
-            <span className="sr-only">RUT</span>
+            <span className="checkout-field-label">RUT</span>
             <input
               name="rut"
               aria-invalid={Boolean(errors.rut)}
@@ -198,7 +198,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('rut')}
           </label>
           <label>
-            <span className="sr-only">Teléfono</span>
+            <span className="checkout-field-label">Teléfono</span>
             <input
               name="phone"
               aria-invalid={Boolean(errors.phone)}
@@ -221,7 +221,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             aria-controls="shipping-fields"
             onClick={() => setShippingOpen(!shippingOpen)}
           >
-            Envío
+            <img src="/img/final-figma/truck.svg" alt="" /> Datos de envío
             <svg
               className="checkout-chevron"
               viewBox="0 0 24 24"
@@ -238,7 +238,13 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
         </h2>
         <div className="form-grid" id="shipping-fields" hidden={!shippingOpen}>
           <label>
-            <span className="sr-only">Comuna</span>
+            Región
+            <select aria-label="Región" defaultValue="Metropolitana">
+              <option value="Metropolitana">Región Metropolitana</option>
+            </select>
+          </label>
+          <label>
+            <span className="checkout-field-label">Comuna</span>
             <select
               name="commune"
               aria-invalid={Boolean(errors.commune)}
@@ -284,7 +290,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('commune')}
           </label>
           <label>
-            <span className="sr-only">Calle</span>
+            <span className="checkout-field-label">Calle</span>
             <input
               name="street"
               aria-invalid={Boolean(errors.street)}
@@ -296,7 +302,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('street')}
           </label>
           <label>
-            <span className="sr-only">Número</span>
+            <span className="checkout-field-label">Número</span>
             <input
               name="number"
               aria-invalid={Boolean(errors.number)}
@@ -318,7 +324,9 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             Calle sin número
           </label>
           <label>
-            <span className="sr-only">Depto/ofic/casa (opcional)</span>
+            <span className="checkout-field-label">
+              Depto/ofic/casa (opcional)
+            </span>
             <input
               name="unit"
               aria-invalid={Boolean(errors.unit)}
@@ -329,7 +337,9 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('unit')}
           </label>
           <label>
-            <span className="sr-only">Código postal (opcional)</span>
+            <span className="checkout-field-label">
+              Código postal (opcional)
+            </span>
             <input
               name="postalCode"
               aria-invalid={Boolean(errors.postalCode)}
@@ -342,7 +352,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('postalCode')}
           </label>
           <label className="wide">
-            <span className="sr-only">
+            <span className="checkout-field-label">
               Indicaciones para la entrega (opcional)
             </span>
             <textarea

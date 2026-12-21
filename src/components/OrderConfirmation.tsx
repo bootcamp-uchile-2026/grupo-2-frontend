@@ -19,31 +19,52 @@ export function OrderConfirmation({ order, registered, notify, }: { order: Order
       className="purchase-success"
       aria-labelledby="purchase-success-title"
     >
+      <div className="final-confirmation-symbol">
+        <img src="/img/final-figma/confirmation.svg" alt="" />
+      </div>
       <h1 id="purchase-success-title">
-        ¡Tu solicitud de compra se ha
-        <br className="confirmation-title-break" /> realizado con éxito!
+        ¡Gracias por elegir
+        <br className="confirmation-title-break" /> Buen Origen!
       </h1>
       <p className="purchase-success-message">
         Registramos tu solicitud con el correo{' '}
         <strong>{order.contact.email}</strong>.<br />
         Compra de demostración: no se realizan cobros ni se envían correos.
       </p>
+      <p className="final-order-number">Pedido #{order.id}</p>
       <div className="confirmation-cards">
         <article>
-          <h2>Método de Pago</h2>
+          <h2>
+            <img src="/img/final-figma/card.svg" alt="" /> Método de Pago
+          </h2>
           <p>{order.payment}</p>
         </article>
         <article>
-          <h2>Dirección</h2>
+          <h2>
+            <img src="/img/final-figma/location.svg" alt="" /> Dirección de
+            entrega
+          </h2>
           <p>{order.address}</p>
         </article>
         <article>
-          <h2>Fecha de entrega</h2>
+          <h2>
+            <img src="/img/final-figma/truck.svg" alt="" /> Estado del pedido
+          </h2>
           <p>
-            {order.delivery}
-            <small>Fecha estimada</small>
+            {order.status || 'Pedido recibido'}
+            <small>Fecha de entrega estimada: {order.delivery}</small>
           </p>
         </article>
+      </div>
+      <div className="final-confirmation-actions">
+        <Link className="btn" to="/">
+          Seguir comprando <img src="/img/home-figma/arrow-white.svg" alt="" />
+        </Link>
+        {registered && (
+          <Link className="text-link" to={`/mi-cuenta/compras/${order.id}`}>
+            Ver mis pedidos <img src="/img/final-figma/bag.svg" alt="" />
+          </Link>
+        )}
       </div>
       <details className="confirmation-details">
         <summary>Ver datos del pedido y Puntos Verdes</summary>
@@ -59,16 +80,6 @@ export function OrderConfirmation({ order, registered, notify, }: { order: Order
           </button>
         </p>
         <p>Sumaste {order.points} Puntos Verdes.</p>
-        <div className="modal-actions">
-          {registered && (
-            <Link className="btn" to={`/mi-cuenta/compras/${order.id}`}>
-              Ver mi pedido
-            </Link>
-          )}
-          <Link className="btn outline" to="/">
-            Volver al inicio
-          </Link>
-        </div>
       </details>
     </section>
   );

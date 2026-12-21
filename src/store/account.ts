@@ -28,6 +28,7 @@ export type Order = {
   total: number;
   points: number;
   payment: string;
+  redeemedPoints?: number;
   address: string;
   delivery: string;
   status: string;
