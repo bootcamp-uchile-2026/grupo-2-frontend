@@ -35,6 +35,20 @@ Para usar el catálogo simulado cuando el backend compartido no esté disponible
 VITE_PRODUCTS_API_URL=/api
 ```
 
+## Portal de productores
+
+Las pantallas **Nuevo Producto** (`/productores/productos/nuevo`) y **Editar producto** (`/productores/productos/{id}/editar`) usan la API de productores del backend ([Swagger](http://159.112.150.143:3004/api)). Llaman a `POST` y `PATCH /producers/{producerId}/products`, y a `POST`, `PATCH .../primary` y `DELETE` en `/producers/{producerId}/products/{productId}/images`. Usan la misma URL base que el catálogo (`VITE_PRODUCTS_API_URL`) y envían el JWT de `POST /auth/login`. El portal requiere una cuenta con rol `PRODUCER`. Con otra cuenta, o sin sesión, pide ingresar y vuelve a la pantalla al terminar. El cliente está en [src/api/producer.ts](src/api/producer.ts).
+
+El formulario aplica las reglas del backend:
+
+- Un borrador necesita nombre (hasta 200 caracteres), categoría, descripción y un precio de al menos $1. Para publicar también se necesitan una unidad de stock, una descripción de al menos 20 caracteres y la imagen principal.
+- El descuento se guarda como oferta (`offerPrice`, `offerStartAt` y `offerEndAt`). Una oferta nueva dura un año. Si la oferta vigente no cambia, se conserva su periodo.
+- Materiales, talla y color se envían solo en las categorías que los admiten. Por ejemplo, Limpieza del hogar usa `composition` y Aromas y bienestar no admite ninguno.
+- Las etiquetas sustentables usan los identificadores del backend (1 a 7), que no ofrece un endpoint para listarlas.
+- Las imágenes deben ser JPG o PNG, de hasta 5 MB, con un máximo de tres por producto. En un producto nuevo se suben al guardarlo por primera vez. En la edición se suben al confirmar el modal.
+
+Con `VITE_PRODUCTS_API_URL=/api`, la API simulada replica estos endpoints, sus errores 401, 403 y 409, y las imágenes en `/public/...`. Para probarla sin el backend compartido, define `AUTH_API_UPSTREAM=http://localhost:3100` y entra con `productor@buenorigen.test` y la contraseña `ProducerTest2026!`.
+
 ## JSON Server para pruebas manuales
 
 El repositorio incluye un conjunto de datos de ejemplo con productos y categorías en [server/db.json-server.json](server/db.json-server.json). Puedes levantarlo por separado para probar consultas HTTP. El frontend no consume este servidor.

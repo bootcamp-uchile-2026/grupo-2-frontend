@@ -24,8 +24,11 @@ export function Login() {
   const { user } = useAccount();
   const [params] = useSearchParams();
   const requested = params.get('continuar');
+  // Solo se aceptan destinos internos conocidos; el portal de productores admite sus subrutas.
   const destination =
-    requested === '/checkout' || requested === '/mi-cuenta/compras'
+    requested === '/checkout' ||
+    requested === '/mi-cuenta/compras' ||
+    (requested !== null && /^\/productores(\/[\w-]+)*$/.test(requested))
       ? requested
       : '/';
 
