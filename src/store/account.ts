@@ -68,6 +68,18 @@ export async function passwordHash(password: string, salt: string) {
   ).join('');
 }
 
+/** Destino tras iniciar sesión: la misma pantalla de acceso envía a los productores a su portal. */
+export function destinationFor( user: Pick<Profile, 'role'>, destination: string, ) {
+
+  if (user.role === 'PRODUCER') {
+    return destination.startsWith('/productores')
+      ? destination
+      : '/productores/productos';
+  }
+
+  return destination.startsWith('/productores') ? '/' : destination;
+}
+
 export const passwordValid = (password: string) => password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 
 // Cliente de prueba creado por las migraciones de grupo-2-backend (también existe en la API simulada).

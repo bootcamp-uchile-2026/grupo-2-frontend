@@ -1322,6 +1322,60 @@
       "isActive": true,
       "customerId": 1,
       "producerId": null
+    },
+    {
+      "id": 5,
+      "email": "saboresdelatierra@buenorigen.test",
+      "password": "ProducerTest2026!",
+      "firstName": "Ignacio",
+      "lastName": "Fuentes",
+      "role": "PRODUCER",
+      "isActive": true,
+      "customerId": null,
+      "producerId": 4
+    }
+  ],
+  "sustainabilityAttributes": [
+    {
+      "id": 1,
+      "name": "Vegano",
+      "description": null
+    },
+    {
+      "id": 2,
+      "name": "Libre de crueldad animal",
+      "description": null
+    },
+    {
+      "id": 3,
+      "name": "Reciclado",
+      "description": null
+    },
+    {
+      "id": 4,
+      "name": "Reutilizable",
+      "description": null
+    },
+    {
+      "id": 5,
+      "name": "Libre de plástico",
+      "description": null
+    },
+    {
+      "id": 6,
+      "name": "Orgánico certificado",
+      "description": null
+    },
+    {
+      "id": 7,
+      "name": "Compostable certificado",
+      "description": null
+    }
+  ],
+  "producers": [
+    {
+      "id": 4,
+      "name": "Sabores de la Tierra"
     }
   ]
 }
