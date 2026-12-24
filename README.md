@@ -47,7 +47,7 @@ El formulario aplica las reglas del backend:
 - Las etiquetas sustentables usan los identificadores del backend (1 a 7), que no ofrece un endpoint para listarlas.
 - Las imágenes deben ser JPG o PNG, de hasta 5 MB, con un máximo de tres por producto. En un producto nuevo se suben al guardarlo por primera vez. En la edición se suben al confirmar el modal.
 
-Con `VITE_PRODUCTS_API_URL=/api`, la API simulada replica estos endpoints, sus errores 401, 403 y 409, y las imágenes en `/public/...`. Para probarla sin el backend compartido, define `AUTH_API_UPSTREAM=http://localhost:3100` y entra con `productor@buenorigen.test` y la contraseña `ProducerTest2026!`.
+Con `VITE_PRODUCTS_API_URL=/api`, la API simulada replica estos endpoints, sus errores 401, 403 y 409, y las imágenes en `/public/...`. Para probarla sin el backend compartido, define `AUTH_API_UPSTREAM=http://localhost:3100` y entra con la misma cuenta de productor del backend (`saboresdelatierra@buenorigen.test`, productor 4, contraseña `ProducerTest2026!`).
 
 ## JSON Server para pruebas manuales
 

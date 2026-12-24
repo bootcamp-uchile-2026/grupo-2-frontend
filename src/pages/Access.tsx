@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { AuthForm } from '../components/AuthForm';
-import { passwordValid, useAccount } from '../store/account';
+import { destinationFor, passwordValid, useAccount } from '../store/account';
 import './Access.css';
 
 function AccessLayout({ children }: { children: ReactNode }) {
@@ -33,7 +33,7 @@ export function Login() {
       : '/';
 
   if (user) {
-    return <Navigate to={destination} replace />;
+    return <Navigate to={destinationFor(user, destination)} replace />;
   }
 
   return (

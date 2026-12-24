@@ -460,8 +460,10 @@ async function createManagedProduct(req, producerId) {
     description: body.description,
     producerId,
     producerName:
+      db.producers?.find((item) => item.id === producerId)?.name ??
       db.products.find((item) => item.producerId === producerId)
-        ?.producerName ?? 'Emprendimiento local',
+        ?.producerName ??
+      'Emprendimiento local',
     categoryId: body.categoryId,
     price: body.price,
     offerPrice: null,

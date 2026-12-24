@@ -747,7 +747,7 @@ globalThis.sessionStorage = {
 };
 const producerAccount = {
   ...account,
-  user: { id: '2', name: 'José', role: 'PRODUCER', producerId: 1 },
+  user: { id: '5', name: 'Ignacio', role: 'PRODUCER', producerId: 4 },
 };
 const validProduct = {
   ...emptyProduct,
@@ -881,48 +881,48 @@ test('Sin JWT de productor la API responde 401 y con otra tienda 403', async () 
   session.clear();
   const input = schema.toCreateInput(validProduct, false);
   await assert.rejects(
-    producerApi.createProduct(1, input),
+    producerApi.createProduct(4, input),
     (error) => error.status === 401 && /sesión expiró/.test(error.message),
   );
   const customer = await apiLogin('maria@buenorigen.test', 'CustomerTest2026!');
   session.set('eco-token', customer.access_token);
   await assert.rejects(
-    producerApi.createProduct(1, input),
+    producerApi.createProduct(4, input),
     (error) => error.status === 403,
   );
 });
 
 test('El productor crea, configura la oferta, publica y administra las imágenes', async () => {
   const producer = await apiLogin(
-    'productor@buenorigen.test',
+    'saboresdelatierra@buenorigen.test',
     'ProducerTest2026!',
   );
   assert.equal(producer.user.role, 'PRODUCER');
   session.set('eco-token', producer.access_token);
   const created = await producerApi.createProduct(
-    1,
+    4,
     schema.toCreateInput(validProduct, false),
   );
   assert.equal(created.isActive, false);
   assert.equal(created.categoryName, 'Alimentos');
   assert.deepEqual(created.sustainabilityAttributeIds, [5, 6]);
   await assert.rejects(
-    producerApi.updateProduct(1, created.id, { offerPrice: 5391 }),
+    producerApi.updateProduct(4, created.id, { offerPrice: 5391 }),
     (error) => error.status === 409 && /fecha/.test(error.message),
   );
   await assert.rejects(
-    producerApi.updateProduct(1, created.id, { details: { size: 'M' } }),
+    producerApi.updateProduct(4, created.id, { details: { size: 'M' } }),
     (error) => error.status === 409,
   );
   await assert.rejects(
-    producerApi.createProduct(1, {
+    producerApi.createProduct(4, {
       ...schema.toCreateInput(validProduct, false),
       sustainabilityAttributeIds: [99],
     }),
     (error) => error.status === 409,
   );
   const offer = await producerApi.updateProduct(
-    1,
+    4,
     created.id,
     schema.offerChanges(5391, null),
   );
@@ -932,17 +932,17 @@ test('El productor crea, configura la oferta, publica y administra las imágenes
   const file = new File([new Uint8Array([137, 80, 78, 71])], 'oatlove.png', {
     type: 'image/png',
   });
-  const first = await producerApi.uploadProductImage(1, created.id, file);
-  const second = await producerApi.uploadProductImage(1, created.id, file);
+  const first = await producerApi.uploadProductImage(4, created.id, file);
+  const second = await producerApi.uploadProductImage(4, created.id, file);
   assert.equal(first.isPrimary, true);
   assert.equal(
-    (await producerApi.setPrimaryProductImage(1, created.id, second.id))
+    (await producerApi.setPrimaryProductImage(4, created.id, second.id))
       .isPrimary,
     true,
   );
-  await producerApi.deleteProductImage(1, created.id, first.id);
+  await producerApi.deleteProductImage(4, created.id, first.id);
   const published = await producerApi.updateProduct(
-    1,
+    4,
     created.id,
     schema.toUpdateInput(validProduct, true, offer),
   );
@@ -958,7 +958,7 @@ test('El productor crea, configura la oferta, publica y administra las imágenes
     /^http:\/\/localhost:\d+\/public\/productos\/[\w-]+$/,
   );
   await assert.rejects(
-    producerApi.getManagedProduct(1, 99999),
+    producerApi.getManagedProduct(4, 99999),
     (error) => error.status === 404,
   );
 });
@@ -1037,7 +1037,7 @@ const { useProducerProducts } = await server.ssrLoadModule(
 );
 const listedProduct = (id, overrides = {}) => ({
   id,
-  producerId: 1,
+  producerId: 4,
   producerName: 'Sabores de la Tierra',
   name: 'Oatlove',
   categoryId: 1,
@@ -1107,12 +1107,35 @@ test('Los productos guardados quedan en localStorage con su estado y sin URL tem
       .status,
     'archived',
   );
-  remove(1, 3);
+  remove(4, 3);
   assert.deepEqual(
     useProducerProducts
       .getState()
-      .products.filter((entry) => entry.producerId === 1)
+      .products.filter((entry) => entry.producerId === 4)
       .map((entry) => entry.id),
     [4, 1],
   );
+});
+
+const { destinationFor } = await server.ssrLoadModule('/src/store/account.ts');
+
+test('La misma pantalla de acceso envía a productores a su portal y a clientes a la tienda', () => {
+  assert.equal(
+    destinationFor({ role: 'PRODUCER' }, '/'),
+    '/productores/productos',
+  );
+  assert.equal(
+    destinationFor({ role: 'PRODUCER' }, '/checkout'),
+    '/productores/productos',
+  );
+  assert.equal(
+    destinationFor({ role: 'PRODUCER' }, '/productores/productos/nuevo'),
+    '/productores/productos/nuevo',
+  );
+  assert.equal(destinationFor({ role: 'CUSTOMER' }, '/checkout'), '/checkout');
+  assert.equal(
+    destinationFor({ role: 'CUSTOMER' }, '/productores/productos'),
+    '/',
+  );
+  assert.equal(destinationFor({}, '/'), '/');
 });

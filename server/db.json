@@ -1324,15 +1324,15 @@
       "producerId": null
     },
     {
-      "id": 2,
-      "email": "productor@buenorigen.test",
+      "id": 5,
+      "email": "saboresdelatierra@buenorigen.test",
       "password": "ProducerTest2026!",
-      "firstName": "José",
-      "lastName": "Pérez",
+      "firstName": "Ignacio",
+      "lastName": "Fuentes",
       "role": "PRODUCER",
       "isActive": true,
       "customerId": null,
-      "producerId": 1
+      "producerId": 4
     }
   ],
   "sustainabilityAttributes": [
@@ -1370,6 +1370,12 @@
       "id": 7,
       "name": "Compostable certificado",
       "description": null
+    }
+  ],
+  "producers": [
+    {
+      "id": 4,
+      "name": "Sabores de la Tierra"
     }
   ]
 }

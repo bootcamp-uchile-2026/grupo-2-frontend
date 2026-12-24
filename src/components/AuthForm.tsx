@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { useAccount, passwordValid } from '../store/account';
+import { destinationFor, useAccount, passwordValid } from '../store/account';
 import { ApiError } from '../api/client';
 import { useCart } from '../store/cart';
 import { Modal } from './Modal';
@@ -59,9 +59,9 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
         accountCreated = true;
       }
 
-      await login(email, password);
+      const profile = await login(email, password);
 
-      navigate(destination);
+      navigate(destinationFor(profile, destination));
     } catch (cause) {
       if (accountCreated) {
         setRegisteredEmail(email.trim().toLowerCase());
