@@ -5,7 +5,7 @@
 
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
 
-const PRODUCTS_API_URL =
+export const PRODUCTS_API_URL =
   import.meta.env.VITE_PRODUCTS_API_URL ??
   import.meta.env.VITE_API_URL ??
   (import.meta.env.PROD
@@ -139,7 +139,7 @@ function errorMessage(body: unknown, status: number) {
     : 'Ocurrió un error inesperado.';
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   init?: RequestInit,
   baseUrl = API_URL,
@@ -442,10 +442,6 @@ export type UpdateProductInput = {
   isActive?: boolean;
 };
 
-/**
- * GET /producers/:producerId/products/:productId
- * Consulta los datos de un producto para editarlo.
- */
 export async function getManagedProduct(
   producerId: number,
   productId: number,
@@ -472,10 +468,6 @@ export async function getManagedProduct(
   );
 }
 
-/**
- * PATCH /producers/:producerId/products/:productId
- * Guarda los cambios de un producto.
- */
 export async function updateManagedProduct(
   producerId: number,
   productId: number,

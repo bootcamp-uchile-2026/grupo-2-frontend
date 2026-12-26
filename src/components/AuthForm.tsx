@@ -1,3 +1,4 @@
+
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -6,20 +7,25 @@ import { ApiError } from '../api/client';
 import { useCart } from '../store/cart';
 import { Modal } from './Modal';
 
-export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }: { destination?: string; guest?: boolean; }) {
-
+export function AuthForm({
+  destination = '/mi-cuenta/compras',
+  guest = false,
+}: {
+  destination?: string;
+  guest?: boolean;
+}) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
   const [field, setField] = useState('');
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [provider, setProvider] = useState('');
+
   const { login, register, socialLogin } = useAccount();
   const notify = useCart((state) => state.notify);
   const navigate = useNavigate();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-
     event.preventDefault();
 
     const data = new FormData(event.currentTarget);
@@ -30,52 +36,61 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
 
     if (creating && (!firstName || !privacyAccepted)) {
       setError('Escribe tu nombre y acepta la política de privacidad.');
-
       return;
     }
 
     if (creating && (password.length > 128 || !passwordValid(password))) {
       setField('password');
-
       setError(
         'Contraseña inválida. Usa entre 8 y 128 caracteres, una letra y un número.',
       );
-
       return;
     }
 
     setField('');
-
     setBusy(true);
-
     setError('');
 
     let accountCreated = false;
 
     try {
       if (creating) {
-        await register({ firstName, email, password, privacyAccepted });
+        await register({
+          firstName,
+          email,
+          password,
+          privacyAccepted,
+        });
 
         accountCreated = true;
       }
 
-      await login(email, password);
+      const authenticatedUser = await login(email, password);
 
-      navigate(destination);
+      navigate(
+        authenticatedUser.role === 'PRODUCER'
+          ? '/productor'
+          : destination,
+      );
     } catch (cause) {
       if (accountCreated) {
         setRegisteredEmail(email.trim().toLowerCase());
-
         setCreating(false);
-      } else if (creating && cause instanceof ApiError && cause.status === 409) {
+      } else if (
+        creating &&
+        cause instanceof ApiError &&
+        cause.status === 409
+      ) {
         setField('email');
-
         setError(
           'Ya existe una cuenta con este correo. Puedes iniciar sesión.',
         );
-      } else if (!creating && cause instanceof ApiError && (cause.status === 400 || cause.status === 401)) {
+      } else if (
+        !creating &&
+        cause instanceof ApiError &&
+        (cause.status === 400 || cause.status === 401)
+      ) {
         setField('password');
-
         setError('El correo o la contraseña son inválidos');
       } else {
         setError(
@@ -92,23 +107,27 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
   return (
     <>
       <h1>{creating ? 'Crea tu cuenta' : 'Iniciar sesión'}</h1>
+
       <p>
         {creating
           ? 'Es gratis y sencillo.'
           : 'Ingresa tus datos para acceder a tu cuenta.'}
       </p>
+
       {registeredEmail && !creating && !error && (
         <p role="status">
           Tu cuenta se creó correctamente. Ingresa tu contraseña para iniciar
           sesión.
         </p>
       )}
+
       {error && !field && (
         <div className="form-error" role="alert">
           <strong>No pudimos continuar</strong>
           <p>{error}</p>
         </div>
       )}
+
       <form
         className={
           creating
@@ -130,6 +149,7 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             />
           </label>
         )}
+
         <label>
           {creating ? 'Ingresa tu correo electrónico' : 'Correo'}
           <input
@@ -143,15 +163,23 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             }
             defaultValue={registeredEmail}
             placeholder={
-              creating ? 'nombre@ejemplo.com' : 'Ingresa tu correo electrónico'
+              creating
+                ? 'nombre@ejemplo.com'
+                : 'Ingresa tu correo electrónico'
             }
           />
+
           {field === 'email' && (
-            <small id="auth-email-error" className="access-error" role="alert">
+            <small
+              id="auth-email-error"
+              className="access-error"
+              role="alert"
+            >
               {error}
             </small>
           )}
         </label>
+
         <label>
           {creating ? 'Crea una contraseña' : 'Contraseña'}
           <input
@@ -168,6 +196,7 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
               field === 'password' ? 'auth-password-error' : undefined
             }
           />
+
           {field === 'password' && (
             <small
               id="auth-password-error"
@@ -178,18 +207,18 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             </small>
           )}
         </label>
+
         {creating && (
-          <>
-            <label className="auth-privacy">
-              <input name="privacyAccepted" type="checkbox" required />
-              <span>
-                Al crear una cuenta, aceptas los{' '}
-                <strong>Términos y condiciones</strong>, y nuestra{' '}
-                <strong>Política de privacidad.</strong>
-              </span>
-            </label>
-          </>
+          <label className="auth-privacy">
+            <input name="privacyAccepted" type="checkbox" required />
+            <span>
+              Al crear una cuenta, aceptas los{' '}
+              <strong>Términos y condiciones</strong>, y nuestra{' '}
+              <strong>Política de privacidad.</strong>
+            </span>
+          </label>
         )}
+
         {!creating && (
           <Link
             className="text-link auth-recovery-link"
@@ -199,11 +228,17 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             <img src="/img/access-figma/lock.svg" alt="" />
           </Link>
         )}
+
         <button className="btn" disabled={busy} type="submit">
-          {busy ? 'Procesando…' : creating ? 'Crear cuenta' : 'Iniciar sesión'}
+          {busy
+            ? 'Procesando…'
+            : creating
+              ? 'Crear cuenta'
+              : 'Iniciar sesión'}
           <img src="/img/home-figma/arrow-white.svg" alt="" />
         </button>
       </form>
+
       <button
         className={
           creating ? 'access-google access-google-register' : 'access-google'
@@ -215,6 +250,7 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
         <img src="/img/final-figma/google.svg" alt="" />
         Continuar con Google
       </button>
+
       <div className="auth-secondary-actions">
         <div className="auth-switch">
           {creating ? '¿Ya tienes una cuenta?' : '¿No tienes una cuenta?'}{' '}
@@ -222,17 +258,15 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             className="text-link"
             disabled={busy}
             onClick={() => {
-
               setCreating(!creating);
-
               setField('');
-
               setError('');
             }}
           >
             {creating ? 'Inicia sesión' : 'Regístrate'}
           </button>
         </div>
+
         {guest && (
           <button
             className="btn secondary"
@@ -243,6 +277,7 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
           </button>
         )}
       </div>
+
       {provider && (
         <Modal
           title={`Continuar con ${provider}`}
@@ -252,20 +287,21 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
             Este acceso es una demostración del prototipo. No se conectará con
             tu cuenta real de {provider}.
           </p>
+
           <div className="modal-actions">
-            <button className="btn outline" onClick={() => setProvider('')}>
+            <button
+              className="btn outline"
+              onClick={() => setProvider('')}
+            >
               Cancelar
             </button>
+
             <button
               className="btn"
               onClick={() => {
-
                 socialLogin(provider);
-
                 setProvider('');
-
                 notify(`Accediste con la cuenta de prueba de ${provider}`);
-
                 navigate(destination);
               }}
             >
