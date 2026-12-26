@@ -3,7 +3,8 @@
  * conservan el código HTTP en ApiError para que la interfaz decida cómo mostrarlo.
  */
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
-const PRODUCTS_API_URL =
+/** Backend de catálogo y administración de productos (grupo-2-backend). */
+export const PRODUCTS_API_URL =
   import.meta.env.VITE_PRODUCTS_API_URL ??
   import.meta.env.VITE_API_URL ??
   (import.meta.env.PROD ? '/api' : 'http://159.112.150.143:3004');
@@ -135,7 +136,7 @@ function errorMessage(body: unknown, status: number) {
 }
 
 /** Envía una solicitud JSON y convierte los errores de NestJS en ApiError. */
-async function request<T>( path: string, init?: RequestInit, baseUrl = API_URL, ): Promise<T> {
+export async function request<T>( path: string, init?: RequestInit, baseUrl = API_URL, ): Promise<T> {
 
   let response: Response;
 
@@ -144,7 +145,10 @@ async function request<T>( path: string, init?: RequestInit, baseUrl = API_URL, 
       ...init,
       headers: {
         Accept: 'application/json',
-        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        // FormData define su propio Content-Type con el boundary del multipart.
+        ...(typeof init?.body === 'string'
+          ? { 'Content-Type': 'application/json' }
+          : {}),
         ...init?.headers,
       },
     });

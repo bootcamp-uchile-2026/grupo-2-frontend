@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 
-export function Modal({ title, children, onClose, }: { title: string; children: ReactNode; onClose: () => void; }) {
+export function Modal({ title, children, onClose, className, }: { title: string; children: ReactNode; onClose: () => void; className?: string; }) {
 
   const ref = useRef<HTMLDivElement>(null);
 
@@ -60,7 +60,7 @@ export function Modal({ title, children, onClose, }: { title: string; children: 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="ux-modal"
+        className={className ? 'ux-modal ' + className : 'ux-modal'}
         ref={ref}
         tabIndex={-1}
         role="dialog"

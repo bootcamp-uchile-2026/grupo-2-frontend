@@ -723,3 +723,419 @@ test('El resumen conserva precios antiguos y calcula descuentos reales del catá
   assert.equal(selectCartSubtotal(state), 25000);
   assert.equal(selectCartTotal(state), 21000);
 });
+
+const schema = await server.ssrLoadModule(
+  '/src/pages/producer/productSchema.ts',
+);
+const { validateProduct, toFormValues, finalPrice, emptyProduct } = schema;
+const producerApi = await server.ssrLoadModule('/src/api/producer.ts');
+const { login: apiLogin } = await server.ssrLoadModule('/src/api/client.ts');
+const { acceptImageFiles } = await server.ssrLoadModule(
+  '/src/components/producer/productImages.ts',
+);
+const { ProductEditor } = await server.ssrLoadModule(
+  '/src/pages/producer/ProductEditor.tsx',
+);
+const { ProducerLayout } = await server.ssrLoadModule(
+  '/src/components/producer/ProducerLayout.tsx',
+);
+const session = new Map();
+globalThis.sessionStorage = {
+  getItem: (key) => session.get(key) ?? null,
+  setItem: (key, value) => session.set(key, value),
+  removeItem: (key) => session.delete(key),
+};
+const producerAccount = {
+  ...account,
+  user: { id: '5', name: 'Ignacio', role: 'PRODUCER', producerId: 4 },
+};
+const validProduct = {
+  ...emptyProduct,
+  name: 'Oatlove',
+  categoryId: '1',
+  stock: 5,
+  tags: [5, 6],
+  description: 'Cereal orgánico elaborado con solo 3 ingredientes.',
+  price: '$5.990',
+  discount: '10%',
+  materials: 'Avena, Maíz y Miel',
+};
+
+test('El borrador sigue CreateProductDto; publicar exige además stock, descripción completa e imagen', () => {
+  assert.deepEqual(validateProduct(validProduct, 'draft', 0), {});
+  assert.deepEqual(validateProduct(validProduct, 'publish', 1), {});
+  assert.deepEqual(
+    Object.keys(
+      validateProduct({ ...emptyProduct, name: 'Oa' }, 'draft', 0),
+    ).sort(),
+    ['categoryId', 'description', 'name', 'price'],
+  );
+  const publish = validateProduct(
+    { ...validProduct, stock: 0, description: 'Corta' },
+    'publish',
+    0,
+  );
+  assert.deepEqual(Object.keys(publish).sort(), [
+    'description',
+    'images',
+    'stock',
+  ]);
+  assert.match(
+    validateProduct({ ...validProduct, name: 'a'.repeat(201) }, 'draft', 0)
+      .name,
+    /200/,
+  );
+});
+
+test('El descuento debe ser superior a 0, inferior a 100 y dejar un precio final menor', () => {
+  assert.equal(
+    validateProduct({ ...validProduct, discount: '0%' }, 'draft', 0).discount,
+    'Debe ser superior a 0',
+  );
+  assert.equal(
+    validateProduct({ ...validProduct, discount: '100' }, 'draft', 0).discount,
+    'Debe ser inferior a 100',
+  );
+  assert.match(
+    validateProduct(
+      { ...validProduct, price: '$10', discount: '1%' },
+      'draft',
+      0,
+    ).discount,
+    /precio final/,
+  );
+  assert.equal(finalPrice('$5.990', '10%'), 5391);
+  assert.equal(finalPrice('$5.990', ''), 5990);
+});
+
+test('Los detalles especializados solo incluyen los campos que admite cada categoría', () => {
+  assert.deepEqual(schema.toDetails(validProduct), {
+    ingredients: 'Avena, Maíz y Miel',
+  });
+  assert.deepEqual(schema.toDetails({ ...validProduct, categoryId: '4' }), {
+    composition: 'Avena, Maíz y Miel',
+  });
+  assert.deepEqual(
+    schema.toDetails({ ...validProduct, categoryId: '6', size: 'M' }),
+    { material: 'Avena, Maíz y Miel', size: 'M', color: null },
+  );
+  assert.deepEqual(
+    schema.toDetails({ ...validProduct, categoryId: '7', color: 'Rojo' }),
+    { material: 'Avena, Maíz y Miel', size: null },
+  );
+  assert.equal(
+    schema.toDetails({ ...validProduct, categoryId: '5' }),
+    undefined,
+  );
+  assert.equal(
+    'details' in
+      schema.toCreateInput({ ...validProduct, categoryId: '5' }, false),
+    false,
+  );
+});
+
+test('La oferta se envía con inicio y término, y se conserva si no cambia', () => {
+  const now = new Date('2026-12-23T12:00:00.000Z');
+  assert.deepEqual(schema.offerChanges(5391, null, now), {
+    offerPrice: 5391,
+    offerStartAt: '2026-12-23T12:00:00.000Z',
+    offerEndAt: '2027-12-23T12:00:00.000Z',
+  });
+  const product = {
+    configuredOfferPrice: 5391,
+    offerStartAt: '2026-12-01T00:00:00.000Z',
+    offerEndAt: '2027-06-01T00:00:00.000Z',
+  };
+  assert.deepEqual(schema.offerChanges(5391, product, now), {});
+  assert.deepEqual(schema.offerChanges(4990, product, now), {
+    offerPrice: 4990,
+    offerStartAt: product.offerStartAt,
+    offerEndAt: product.offerEndAt,
+  });
+  assert.deepEqual(schema.offerChanges(null, product, now), {
+    offerPrice: null,
+    offerStartAt: null,
+    offerEndAt: null,
+  });
+  assert.deepEqual(
+    schema.offerChanges(null, { configuredOfferPrice: null }, now),
+    {},
+  );
+});
+
+test('Las imágenes aceptan JPG o PNG de hasta 5 MB y máximo tres', () => {
+  const png = new File(['x'], 'a.png', { type: 'image/png' });
+  const gif = new File(['x'], 'b.gif', { type: 'image/gif' });
+  const big = new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'c.jpg', {
+    type: 'image/jpeg',
+  });
+  const { accepted, errors } = acceptImageFiles([png, gif, big, png, png], 2);
+  assert.equal(accepted.length, 2);
+  assert.equal(errors.length, 3);
+  assert.match(errors[0], /JPG ni PNG/);
+  assert.match(errors[1], /5 MB/);
+  assert.match(errors[2], /hasta 3/);
+});
+
+test('Sin JWT de productor la API responde 401 y con otra tienda 403', async () => {
+  session.clear();
+  const input = schema.toCreateInput(validProduct, false);
+  await assert.rejects(
+    producerApi.createProduct(4, input),
+    (error) => error.status === 401 && /sesión expiró/.test(error.message),
+  );
+  const customer = await apiLogin('maria@buenorigen.test', 'CustomerTest2026!');
+  session.set('eco-token', customer.access_token);
+  await assert.rejects(
+    producerApi.createProduct(4, input),
+    (error) => error.status === 403,
+  );
+});
+
+test('El productor crea, configura la oferta, publica y administra las imágenes', async () => {
+  const producer = await apiLogin(
+    'saboresdelatierra@buenorigen.test',
+    'ProducerTest2026!',
+  );
+  assert.equal(producer.user.role, 'PRODUCER');
+  session.set('eco-token', producer.access_token);
+  const created = await producerApi.createProduct(
+    4,
+    schema.toCreateInput(validProduct, false),
+  );
+  assert.equal(created.isActive, false);
+  assert.equal(created.categoryName, 'Alimentos');
+  assert.deepEqual(created.sustainabilityAttributeIds, [5, 6]);
+  await assert.rejects(
+    producerApi.updateProduct(4, created.id, { offerPrice: 5391 }),
+    (error) => error.status === 409 && /fecha/.test(error.message),
+  );
+  await assert.rejects(
+    producerApi.updateProduct(4, created.id, { details: { size: 'M' } }),
+    (error) => error.status === 409,
+  );
+  await assert.rejects(
+    producerApi.createProduct(4, {
+      ...schema.toCreateInput(validProduct, false),
+      sustainabilityAttributeIds: [99],
+    }),
+    (error) => error.status === 409,
+  );
+  const offer = await producerApi.updateProduct(
+    4,
+    created.id,
+    schema.offerChanges(5391, null),
+  );
+  assert.equal(offer.finalPrice, 5391);
+  assert.equal(offer.configuredOfferPrice, 5391);
+  assert.deepEqual(toFormValues(offer), validProduct);
+  const file = new File([new Uint8Array([137, 80, 78, 71])], 'oatlove.png', {
+    type: 'image/png',
+  });
+  const first = await producerApi.uploadProductImage(4, created.id, file);
+  const second = await producerApi.uploadProductImage(4, created.id, file);
+  assert.equal(first.isPrimary, true);
+  assert.equal(
+    (await producerApi.setPrimaryProductImage(4, created.id, second.id))
+      .isPrimary,
+    true,
+  );
+  await producerApi.deleteProductImage(4, created.id, first.id);
+  const published = await producerApi.updateProduct(
+    4,
+    created.id,
+    schema.toUpdateInput(validProduct, true, offer),
+  );
+  assert.equal(published.isActive, true);
+  assert.equal(published.configuredOfferPrice, 5391);
+  assert.deepEqual(
+    published.images.map((image) => image.id),
+    [second.id],
+  );
+  assert.equal(published.primaryImageFileId, second.fileId);
+  assert.match(
+    await producerApi.getFileUrl(second.fileId),
+    /^http:\/\/localhost:\d+\/public\/productos\/[\w-]+$/,
+  );
+  await assert.rejects(
+    producerApi.getManagedProduct(4, 99999),
+    (error) => error.status === 404,
+  );
+});
+
+test('El portal pide ingresar con una cuenta de productor', () => {
+  const html = render(
+    ProducerLayout,
+    '/productores/productos/nuevo',
+    '/productores/*',
+  );
+  assert.match(html, /Ingresa como productor/);
+  assert.match(
+    html,
+    /href="\/acceso\?continuar=%2Fproductores%2Fproductos%2Fnuevo"/,
+  );
+  assert.doesNotMatch(
+    render(
+      ProducerLayout,
+      '/productores/productos/nuevo',
+      '/productores/*',
+      {},
+      producerAccount,
+    ),
+    /Ingresa como productor/,
+  );
+});
+
+test('Nuevo Producto muestra el formulario, las imágenes y las acciones del diseño', () => {
+  const html = render(
+    ProductEditor,
+    '/productores/productos/nuevo',
+    '/productores/productos/nuevo',
+    {},
+    producerAccount,
+  );
+  for (const text of [
+    'Nuevo Producto',
+    'Guardar Borrador',
+    'Publicar',
+    'Información de producto',
+    'Nombre del producto',
+    'Stock *',
+    'Etiquetas sustentables',
+    'Selecciona tus etiquetas',
+    'Precio (CLP)*',
+    'Descuento',
+    'Precio final',
+    'Materiales / Ingredientes',
+    'Subir Imagen',
+    'JPG o PNG',
+    'Variantes, Tallas, Colores',
+    '*Campos obligatorios para publicar',
+  ]) {
+    assert.ok(html.includes(text), text);
+  }
+  assert.match(
+    html,
+    /<a href="\/productores\/productos"[^>]*>Mis productos<\/a>/,
+  );
+  assert.doesNotMatch(html, /Guardar cambios/);
+  assert.equal(
+    render(
+      ProductEditor,
+      '/productores/productos/nuevo',
+      '/productores/productos/nuevo',
+    ),
+    '',
+  );
+});
+
+const { ProductList } = await server.ssrLoadModule(
+  '/src/pages/producer/ProductList.tsx',
+);
+const { useProducerProducts } = await server.ssrLoadModule(
+  '/src/store/producerProducts.ts',
+);
+const listedProduct = (id, overrides = {}) => ({
+  id,
+  producerId: 4,
+  producerName: 'Sabores de la Tierra',
+  name: 'Oatlove',
+  categoryId: 1,
+  categoryName: 'Alimentos',
+  description: 'Cereal orgánico elaborado con solo 3 ingredientes.',
+  price: 5990,
+  offerPrice: 5391,
+  configuredOfferPrice: 5391,
+  offerStartAt: null,
+  offerEndAt: null,
+  finalPrice: 5391,
+  discountPercentage: 10,
+  stock: 5,
+  available: true,
+  isActive: false,
+  co2Avoided: 0,
+  greenPoints: 0,
+  primaryImageFileId: null,
+  imageFileIds: [],
+  images: [],
+  sustainabilityAttributeIds: [5],
+  details: null,
+  ...overrides,
+});
+
+test('Mis productos muestra el estado vacío con el acceso a crear un producto', () => {
+  useProducerProducts.setState({ products: [] });
+  const html = render(
+    ProductList,
+    '/productores/productos',
+    '/productores/productos',
+    {},
+    producerAccount,
+  );
+  assert.match(html, /Tu primer producto empieza aquí/);
+  assert.match(
+    html,
+    /<a class="producer-btn primary" href="\/productores\/productos\/nuevo"[^>]*>Crear un producto/,
+  );
+  assert.doesNotMatch(html, /<table/);
+});
+
+test('Los productos guardados quedan en localStorage con su estado y sin URL temporales', () => {
+  useProducerProducts.setState({ products: [] });
+  const { record, remove } = useProducerProducts.getState();
+  record(listedProduct(4), 'blob:http://localhost/tmp');
+  record(
+    listedProduct(1, {
+      name: 'Miel de Ulmo Artesanal',
+      isActive: true,
+      finalPrice: 6291,
+      stock: 19,
+    }),
+    '/public/productos/miel.png',
+  );
+  record(
+    listedProduct(3, { name: 'Harina Trigo Integral', stock: 0 }),
+    null,
+    'archived',
+  );
+  record(listedProduct(9, { producerId: 2, name: 'De otra tienda' }));
+  const stored = useProducerProducts.getState().products;
+  assert.equal(stored.find((entry) => entry.id === 4).imageUrl, null);
+  record(listedProduct(3, { name: 'Harina Trigo Integral', stock: 0 }));
+  assert.equal(
+    useProducerProducts.getState().products.find((entry) => entry.id === 3)
+      .status,
+    'archived',
+  );
+  remove(4, 3);
+  assert.deepEqual(
+    useProducerProducts
+      .getState()
+      .products.filter((entry) => entry.producerId === 4)
+      .map((entry) => entry.id),
+    [4, 1],
+  );
+});
+
+const { destinationFor } = await server.ssrLoadModule('/src/store/account.ts');
+
+test('La misma pantalla de acceso envía a productores a su portal y a clientes a la tienda', () => {
+  assert.equal(
+    destinationFor({ role: 'PRODUCER' }, '/'),
+    '/productores/productos',
+  );
+  assert.equal(
+    destinationFor({ role: 'PRODUCER' }, '/checkout'),
+    '/productores/productos',
+  );
+  assert.equal(
+    destinationFor({ role: 'PRODUCER' }, '/productores/productos/nuevo'),
+    '/productores/productos/nuevo',
+  );
+  assert.equal(destinationFor({ role: 'CUSTOMER' }, '/checkout'), '/checkout');
+  assert.equal(
+    destinationFor({ role: 'CUSTOMER' }, '/productores/productos'),
+    '/',
+  );
+  assert.equal(destinationFor({}, '/'), '/');
+});

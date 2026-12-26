@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { AccountProvider } from './store/AccountProvider';
 import { Layout } from './components/Layout';
 import { Home } from './pages/Home';
@@ -26,6 +26,9 @@ import './pages/Home.css';
 import './pages/Catalog.css';
 import './pages/Purchase.css';
 import { Favorites } from './pages/Favorites';
+import { ProducerLayout, ProducerPlaceholder } from './components/producer/ProducerLayout';
+import { ProductEditor } from './pages/producer/ProductEditor';
+import { ProductList } from './pages/producer/ProductList';
 
 function LegacyRedirect({ to }: { to: string }) {
 
@@ -39,6 +42,13 @@ function ProductRoute() {
   const location = useLocation();
 
   return <Product key={location.search} />;
+}
+
+function EditProductRoute() {
+
+  const { productId } = useParams();
+
+  return <ProductEditor key={productId} />;
 }
 
 function CatalogRoute() {
@@ -56,6 +66,28 @@ export function App() {
     <BrowserRouter>
       <AccountProvider>
         <Routes>
+          <Route path="/productores" element={<ProducerLayout />}>
+            <Route index element={<ProducerPlaceholder title="Inicio" />} />
+            <Route path="productos" element={<ProductList />} />
+            <Route path="productos/nuevo" element={<ProductEditor />} />
+            <Route
+              path="productos/:productId/editar"
+              element={<EditProductRoute />}
+            />
+            <Route
+              path="ventas"
+              element={<ProducerPlaceholder title="Ventas" />}
+            />
+            <Route
+              path="marketing"
+              element={<ProducerPlaceholder title="Marketing" />}
+            />
+            <Route
+              path="perfil"
+              element={<ProducerPlaceholder title="Mi perfil" />}
+            />
+            <Route path="*" element={<ProducerPlaceholder title="Ayuda" />} />
+          </Route>
           <Route element={<Layout layer={layer} setLayer={setLayer} />}>
             <Route path="/" element={<Home />} />
             <Route path="/buscar" element={<Search />} />
