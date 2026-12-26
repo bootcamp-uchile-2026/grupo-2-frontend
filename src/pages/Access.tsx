@@ -6,7 +6,6 @@ import { passwordValid, useAccount } from '../store/account';
 import './Access.css';
 
 function AccessLayout({ children }: { children: ReactNode }) {
-
   return (
     <main className="access-layout">
       <div className="access-illustration">
@@ -20,17 +19,22 @@ function AccessLayout({ children }: { children: ReactNode }) {
 }
 
 export function Login() {
-
   const { user } = useAccount();
   const [params] = useSearchParams();
   const requested = params.get('continuar');
+
   const destination =
     requested === '/checkout' || requested === '/mi-cuenta/compras'
       ? requested
       : '/';
 
   if (user) {
-    return <Navigate to={destination} replace />;
+    return (
+      <Navigate
+        to={user.role === 'PRODUCER' ? '/productor' : destination}
+        replace
+      />
+    );
   }
 
   return (
@@ -41,7 +45,6 @@ export function Login() {
 }
 
 export function Recovery() {
-
   const [email, setEmail] = useState('');
   const [stage, setStage] = useState<'email' | 'inbox' | 'password' | 'done'>(
     'email',
@@ -49,12 +52,15 @@ export function Recovery() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
+
   const { recover } = useAccount();
   const [params] = useSearchParams();
-  const loginPath = `/acceso?continuar=${encodeURIComponent(params.get('continuar') || '')}`;
+
+  const loginPath = `/acceso?continuar=${encodeURIComponent(
+    params.get('continuar') || '',
+  )}`;
 
   function requestRecovery(event: FormEvent<HTMLFormElement>) {
-
     event.preventDefault();
 
     const input = event.currentTarget.elements.namedItem(
@@ -63,21 +69,16 @@ export function Recovery() {
 
     if (!input.validity.valid) {
       setError('El correo electrónico no es válido');
-
       return;
     }
 
     setEmail(input.value);
-
     setError('');
-
     setResent(false);
-
     setStage('inbox');
   }
 
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
-
     event.preventDefault();
 
     const data = new FormData(event.currentTarget);
@@ -85,23 +86,19 @@ export function Recovery() {
 
     if (!passwordValid(password)) {
       setError('Usa al menos 8 caracteres, una letra y un número.');
-
       return;
     }
 
     if (password !== data.get('confirm')) {
       setError('Las contraseñas no coinciden.');
-
       return;
     }
 
     setError('');
-
     setBusy(true);
 
     try {
       await recover(email, password);
-
       setStage('done');
     } catch (cause) {
       setError(
@@ -152,6 +149,7 @@ export function Recovery() {
           </Link>
         </>
       )}
+
       {stage === 'inbox' && (
         <>
           <h1>Revisa tu correo</h1>
@@ -192,6 +190,7 @@ export function Recovery() {
           </div>
         </>
       )}
+
       {stage === 'password' && (
         <>
           <h1>Crea una nueva contraseña</h1>
@@ -231,6 +230,7 @@ export function Recovery() {
           </form>
         </>
       )}
+
       {stage === 'done' && (
         <>
           <h1>Contraseña actualizada</h1>
