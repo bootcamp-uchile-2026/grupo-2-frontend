@@ -29,6 +29,7 @@ import { Favorites } from './pages/Favorites';
 import { ProducerLayout, ProducerPlaceholder } from './components/producer/ProducerLayout';
 import { ProductEditor } from './pages/producer/ProductEditor';
 import { ProductList } from './pages/producer/ProductList';
+import { Admin } from './pages/Admin';
 import { ProducerPortal } from './pages/ProducerPortal';
 
 function LegacyRedirect({ to }: { to: string }) {
@@ -67,6 +68,7 @@ export function App() {
     <BrowserRouter>
       <AccountProvider>
         <Routes>
+          <Route path="/admin/*" element={<Admin />} />
           <Route path="/productor/*" element={<ProducerPortal />} />
           <Route path="/productores" element={<ProducerLayout />}>
             <Route index element={<ProducerPlaceholder title="Inicio" />} />

@@ -17,7 +17,7 @@ services:
     build: .
     restart: unless-stopped
     environment:
-      API_UPSTREAM: ${API_UPSTREAM:-http://159.112.150.143:3004}
+      API_UPSTREAM: ${API_UPSTREAM:-https://159.112.150.143.sslip.io}
 
 volumes:
   caddy_data:

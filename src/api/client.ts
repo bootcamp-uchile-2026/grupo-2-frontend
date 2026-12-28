@@ -5,9 +5,7 @@
 const API_URL = import.meta.env.VITE_API_URL ?? '/api';
 /** Backend de catálogo y administración de productos (grupo-2-backend). */
 export const PRODUCTS_API_URL =
-  import.meta.env.VITE_PRODUCTS_API_URL ??
-  import.meta.env.VITE_API_URL ??
-  (import.meta.env.PROD ? '/api' : 'http://159.112.150.143:3004');
+  import.meta.env.VITE_PRODUCTS_API_URL ?? API_URL;
 
 export type SortDirection = 'ASC' | 'DESC';
 

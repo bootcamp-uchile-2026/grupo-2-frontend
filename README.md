@@ -17,27 +17,33 @@ Abre [http://localhost:5173](http://localhost:5173) o la dirección que indique 
 
 ## Catálogo y API
 
-El catálogo consulta `GET /products` en el backend compartido. Envía `categoryId` cuando eliges una categoría y usa la paginación y el orden del servidor. Las fichas abiertas desde el catálogo buscan el producto en ese mismo listado y seleccionan el registro por ID. El inicio y el buscador usan datos locales. [Swagger del backend](http://159.112.150.143:3004/api#/Products/ProductsController_findAll)
+El catálogo consulta `GET /products` en el backend compartido. Envía `categoryId` cuando eliges una categoría y usa la paginación y el orden del servidor. Las fichas abiertas desde el catálogo buscan el producto en ese mismo listado y seleccionan el registro por ID. El inicio y el buscador usan datos locales. [Swagger del backend](https://159.112.150.143.sslip.io/api#/Products/ProductsController_findAll)
 
 Las tarjetas del catálogo y las fichas abiertas desde él muestran fotos locales por producto. Cuando no hay una foto asignada, se elige una referencia de la misma categoría y se marca como ilustrativa. El registro de fotografías de referencia está en [scripts/product-photo-sources.json](scripts/product-photo-sources.json).
 
-| Variable                | Valor por defecto                                                 | Uso                                                                                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VITE_PRODUCTS_API_URL` | `/api` en producción, `http://159.112.150.143:3004` en desarrollo | URL base de `GET /products`. Si se define `VITE_API_URL`, hereda ese valor salvo que se configure una URL específica para productos.                                       |
-| `VITE_API_URL`          | `/api`                                                            | URL base del cliente de API. En desarrollo, Vite envía el acceso, el registro y la consulta de perfil al backend compartido. El resto del proxy local usa la API simulada. |
-| `API_PORT`              | `3100`                                                            | Puerto de la API simulada y destino del proxy de desarrollo.                                                                                                               |
+| Variable                | Valor por defecto | Uso                                                                                                                                  |
+| ----------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_PRODUCTS_API_URL` | `/api`            | URL base de `GET /products`. Si se define `VITE_API_URL`, hereda ese valor salvo que se configure una URL específica para productos. |
+| `VITE_API_URL`          | `/api`            | URL base del cliente de API. Vite y Nginx quitan /api y reenvían al backend HTTPS.                                                   |
+| `API_PORT`              | `3100`            | Puerto de la API simulada y destino del proxy de desarrollo.                                                                         |
 
-El cliente REST está en [src/api/client.ts](src/api/client.ts). El formulario crea clientes con `POST /customers` y luego solicita el JWT con `POST /auth/login`. En desarrollo, `AUTH_API_UPSTREAM` permite configurar el destino de estas solicitudes y de `GET /customers/{id}`.
+El cliente REST está en [src/api/client.ts](src/api/client.ts). El formulario crea clientes con `POST /customers` y luego solicita el JWT con `POST /auth/login`. En desarrollo, `API_UPSTREAM` permite configurar el destino de estas solicitudes y de `GET /customers/{id}`.
 
-Para usar el catálogo simulado cuando el backend compartido no esté disponible, crea un archivo `.env.local` con esta línea y reinicia Vite.
+Para usar el catálogo simulado cuando el backend compartido no esté disponible, crea un archivo `.env.local` con esta línea y ejecuta `MOCK_API=true npm run dev`.
 
 ```dotenv
-VITE_PRODUCTS_API_URL=/api
+VITE_PRODUCTS_API_URL=/mock-api
 ```
+
+## Administración
+
+El login de una cuenta ADMIN abre `/admin`. Vite, Nginx y Netlify reenvían `/api/*` a `https://159.112.150.143.sslip.io/*`. El sufijo remoto `/api` corresponde a Swagger. Para desplegar, reconstruye la imagen y revisa que ninguna variable de entorno conserve el destino anterior.
+
+El panel consulta productores activos e inactivos, estadísticas mensuales, pedidos y catálogo. La categoría se deduce de los productos publicados. El estado listo para despacho requiere que todos los artículos estén preparados. La suspensión de perfiles es reversible. El servidor debe autorizar cada operación mediante JWT.
 
 ## Portal de productores
 
-Las pantallas **Nuevo Producto** (`/productores/productos/nuevo`) y **Editar producto** (`/productores/productos/{id}/editar`) usan la API de productores del backend ([Swagger](http://159.112.150.143:3004/api)). Llaman a `POST` y `PATCH /producers/{producerId}/products`, y a `POST`, `PATCH .../primary` y `DELETE` en `/producers/{producerId}/products/{productId}/images`. Usan la misma URL base que el catálogo (`VITE_PRODUCTS_API_URL`) y envían el JWT de `POST /auth/login`. El portal requiere una cuenta con rol `PRODUCER`. Con otra cuenta, o sin sesión, pide ingresar y vuelve a la pantalla al terminar. El cliente está en [src/api/producer.ts](src/api/producer.ts).
+Las pantallas **Nuevo Producto** (`/productores/productos/nuevo`) y **Editar producto** (`/productores/productos/{id}/editar`) usan la API de productores del backend ([Swagger](https://159.112.150.143.sslip.io/api)). Llaman a `POST` y `PATCH /producers/{producerId}/products`, y a `POST`, `PATCH .../primary` y `DELETE` en `/producers/{producerId}/products/{productId}/images`. Usan la misma URL base que el catálogo (`VITE_PRODUCTS_API_URL`) y envían el JWT de `POST /auth/login`. El portal requiere una cuenta con rol `PRODUCER`. Con otra cuenta, o sin sesión, pide ingresar y vuelve a la pantalla al terminar. El cliente está en [src/api/producer.ts](src/api/producer.ts).
 
 El formulario aplica las reglas del backend:
 
@@ -47,7 +53,7 @@ El formulario aplica las reglas del backend:
 - Las etiquetas sustentables usan los identificadores del backend (1 a 7), que no ofrece un endpoint para listarlas.
 - Las imágenes deben ser JPG o PNG, de hasta 5 MB, con un máximo de tres por producto. En un producto nuevo se suben al guardarlo por primera vez. En la edición se suben al confirmar el modal.
 
-Con `VITE_PRODUCTS_API_URL=/api`, la API simulada replica estos endpoints, sus errores 401, 403 y 409, y las imágenes en `/public/...`. Para probarla sin el backend compartido, define `AUTH_API_UPSTREAM=http://localhost:3100` y entra con la misma cuenta de productor del backend (`saboresdelatierra@buenorigen.test`, productor 4, contraseña `ProducerTest2026!`).
+Con `VITE_PRODUCTS_API_URL=/mock-api`, la API simulada replica estos endpoints, sus errores 401, 403 y 409, y las imágenes en `/public/...`. Para probarla sin el backend compartido, define `API_UPSTREAM=http://localhost:3100` y entra con la misma cuenta de productor del backend (`saboresdelatierra@buenorigen.test`, productor 4, contraseña `ProducerTest2026!`).
 
 ## JSON Server para pruebas manuales
 

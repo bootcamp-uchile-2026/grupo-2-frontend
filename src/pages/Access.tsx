@@ -29,7 +29,7 @@ export function Login() {
     requested === '/checkout' ||
     requested === '/mi-cuenta/compras' ||
     (requested !== null &&
-      /^\/(?:productor|productores)(\/[\w-]+)*$/.test(requested))
+      /^\/(?:productor|productores|admin)(\/[\w-]+)*$/.test(requested))
       ? requested
       : '/';
 

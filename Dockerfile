@@ -28,7 +28,7 @@ FROM nginxinc/nginx-unprivileged:stable-alpine AS runtime
 # Conserva el backend compartido configurado en Netlify y permite cambiarlo al arrancar.
 # Indica solo el origen, por ejemplo http://backend:3004, sin barra final.
 # Limita la sustitución de la plantilla a API_UPSTREAM para preservar variables de NGINX.
-ENV API_UPSTREAM=http://159.112.150.143:3004 NGINX_ENVSUBST_FILTER=^API_UPSTREAM$
+ENV API_UPSTREAM=https://159.112.150.143.sslip.io NGINX_ENVSUBST_FILTER=^API_UPSTREAM$
 
 # El entrypoint de la imagen genera conf.d/default.conf a partir de esta plantilla.
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template

@@ -21,17 +21,20 @@ function mockApi(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), mockApi()],
+  plugins: [react(), process.env.MOCK_API === 'true' && mockApi()],
   server: {
     proxy: {
-      '^/api/(auth/login|customers(?:/[0-9]+)?)(?:$|\\?)': {
-        target: process.env.AUTH_API_UPSTREAM ?? 'http://159.112.150.143:3004',
+      '/api': {
+        target:
+          process.env.API_UPSTREAM ??
+          process.env.AUTH_API_UPSTREAM ??
+          'https://159.112.150.143.sslip.io',
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
-      '/api': {
+      '/mock-api': {
         target: `http://localhost:${apiPort}`,
-        rewrite: (path) => path.replace(/^\/api/, ''),
+        rewrite: (path) => path.replace(/^\/mock-api/, ''),
       },
     },
   },

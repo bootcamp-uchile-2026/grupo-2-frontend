@@ -1139,3 +1139,62 @@ test('La misma pantalla de acceso envía a productores a su portal y a clientes 
   );
   assert.equal(destinationFor({}, '/'), '/');
 });
+
+const adminApi = await server.ssrLoadModule('/src/api/admin.ts');
+
+test('Solo ADMIN vuelve a una ruta administrativa después del login', () => {
+  assert.equal(destinationFor({ role: 'ADMIN' }, '/'), '/admin');
+  assert.equal(
+    destinationFor({ role: 'ADMIN' }, '/admin/pedidos/8'),
+    '/admin/pedidos/8',
+  );
+  assert.equal(destinationFor({ role: 'CUSTOMER' }, '/admin'), '/');
+  assert.equal(
+    destinationFor({ role: 'PRODUCER' }, '/admin'),
+    '/productores/productos',
+  );
+});
+
+test('El despacho requiere todos los artículos preparados y respeta estados finales', () => {
+  const order = {
+    status: 'PREPARING',
+    items: [{ isPrepared: true }, { isPrepared: false }],
+  };
+  assert.equal(adminApi.nextStep(order), undefined);
+  order.items[1].isPrepared = true;
+  assert.equal(adminApi.nextStep(order)[0], 'SHIPPED');
+  assert.equal(adminApi.nextStep({ status: 'CANCELLED' }), undefined);
+  assert.equal(adminApi.nextStep({ status: 'DELIVERED' }), undefined);
+});
+
+test('Administración exige JWT y envía solo los cambios por PATCH', async (t) => {
+  const previous = session.get('eco-token');
+  session.delete('eco-token');
+  t.after(() => {
+    if (previous) {
+      session.set('eco-token', previous);
+    } else {
+      session.delete('eco-token');
+    }
+  });
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    calls.push([
+      new URL(url).pathname,
+      init.method,
+      init.headers.Authorization,
+      JSON.parse(init.body),
+    ]);
+    return Response.json({});
+  });
+  await assert.rejects(adminApi.setAccess(5, false), { status: 401 });
+  session.set('eco-token', 'demo');
+  await adminApi.setAccess(5, false);
+  await adminApi.editProducer(5, { firstName: 'Ana' });
+  await adminApi.changeStatus(7, 'PREPARING');
+  assert.deepEqual(calls, [
+    ['/producers/5/status', 'PATCH', 'Bearer demo', { isActive: false }],
+    ['/producers/5/profile', 'PATCH', 'Bearer demo', { firstName: 'Ana' }],
+    ['/orders/7/status', 'PATCH', 'Bearer demo', { status: 'PREPARING' }],
+  ]);
+});
