@@ -71,13 +71,15 @@ export async function passwordHash(password: string, salt: string) {
 /** Destino tras iniciar sesión: la misma pantalla de acceso envía a los productores a su portal. */
 export function destinationFor( user: Pick<Profile, 'role'>, destination: string, ) {
 
+  const producerDestination = /^\/(?:productor|productores)(?:\/|$)/.test(
+    destination,
+  );
+
   if (user.role === 'PRODUCER') {
-    return destination.startsWith('/productores')
-      ? destination
-      : '/productores/productos';
+    return producerDestination ? destination : '/productores/productos';
   }
 
-  return destination.startsWith('/productores') ? '/' : destination;
+  return producerDestination ? '/' : destination;
 }
 
 export const passwordValid = (password: string) => password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
