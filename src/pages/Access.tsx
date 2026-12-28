@@ -28,7 +28,8 @@ export function Login() {
   const destination =
     requested === '/checkout' ||
     requested === '/mi-cuenta/compras' ||
-    (requested !== null && /^\/productores(\/[\w-]+)*$/.test(requested))
+    (requested !== null &&
+      /^\/(?:productor|productores)(\/[\w-]+)*$/.test(requested))
       ? requested
       : '/';
 
