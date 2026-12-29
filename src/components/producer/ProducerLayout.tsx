@@ -117,9 +117,6 @@ export function ProducerPlaceholder({ title }: { title: string }) {
     <section className="producer-placeholder">
       <h1 className="producer-title">{title}</h1>
       <p>Esta sección del portal estará disponible pronto.</p>
-      <Link className="producer-btn primary" to="/productores/productos/nuevo">
-        Nuevo Producto <Icon name="plus" />
-      </Link>
     </section>
   );
 }

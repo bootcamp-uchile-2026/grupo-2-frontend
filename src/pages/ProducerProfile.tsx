@@ -1,148 +1,167 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import type { FormEvent } from 'react';
+import { getProfile, saveProfile } from '../api/producer';
+import type { ShopProfile } from '../api/producer';
+import { Remote, Failure } from './admin/shared';
+import { useProducerId } from '../components/producer/useProducerId';
 import { useAccount } from '../store/account';
 
 export function ProducerProfile() {
 
-  const { user, updateProfile } = useAccount();
-  const [editing, setEditing] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const id = useProducerId();
+  const load = useCallback(
+    (signal: AbortSignal) => getProfile(id!, signal),
+    [id],
+  );
 
-  if (!user) {
-    return <p>No encontramos los datos de tu cuenta.</p>;
-  }
-
-  function saveProfile(event: FormEvent<HTMLFormElement>) {
-
-    event.preventDefault();
-
-    const data = new FormData(event.currentTarget);
-
-    updateProfile({
-      name: String(data.get('name')).trim(),
-      lastName: String(data.get('lastName')).trim(),
-      phone: String(data.get('phone')).trim(),
-      rut: String(data.get('rut')).trim(),
-      address: String(data.get('address')).trim(),
-    });
-
-    setEditing(false);
-
-    setSaved(true);
+  if (!id) {
+    return null;
   }
 
   return (
-    <section className="producer-profile">
-      <header className="producer-profile-heading">
-        <p className="producer-eyebrow">Mi cuenta</p>
-        <h1>Mi perfil</h1>
-        <p>Administra la información de tu cuenta de productor.</p>
-      </header>
-
-      {saved && (
-        <p className="producer-profile-success" role="status">
-          Tus datos se actualizaron correctamente.
-        </p>
-      )}
-
-      {editing ? (
-        <form className="producer-profile-form" onSubmit={saveProfile}>
-          <label>
-            Nombre
-            <input name="name" defaultValue={user.name} required />
-          </label>
-
-          <label>
-            Apellido
-            <input name="lastName" defaultValue={user.lastName} />
-          </label>
-
-          <label>
-            Correo electrónico
-            <input type="email" value={user.email} disabled />
-          </label>
-
-          <label>
-            Teléfono
-            <input name="phone" type="tel" defaultValue={user.phone} />
-          </label>
-
-          <label>
-            RUT
-            <input name="rut" defaultValue={user.rut} />
-          </label>
-
-          <label>
-            Dirección
-            <input name="address" defaultValue={user.address} />
-          </label>
-
-          <div className="producer-profile-actions">
-            <button
-              type="button"
-              className="producer-secondary-button"
-              onClick={() => setEditing(false)}
-            >
-              Cancelar
-            </button>
-
-            <button type="submit" className="producer-primary-button">
-              Guardar cambios
-            </button>
-          </div>
-        </form>
-      ) : (
-        <section className="producer-profile-card">
-          <div className="producer-profile-card-heading">
-            <div>
-              <h2>Información personal</h2>
-              <p>Datos registrados en tu cuenta.</p>
-            </div>
-
-            <button
-              type="button"
-              className="producer-primary-button"
-              onClick={() => {
-
-                setSaved(false);
-
-                setEditing(true);
-              }}
-            >
-              Editar perfil
-            </button>
-          </div>
-
-          <dl className="producer-profile-data">
-            <div>
-              <dt>Nombre completo</dt>
-              <dd>
-                {user.name} {user.lastName}
-              </dd>
-            </div>
-
-            <div>
-              <dt>Correo electrónico</dt>
-              <dd>{user.email}</dd>
-            </div>
-
-            <div>
-              <dt>Teléfono</dt>
-              <dd>{user.phone || 'Sin agregar'}</dd>
-            </div>
-
-            <div>
-              <dt>RUT</dt>
-              <dd>{user.rut || 'Sin agregar'}</dd>
-            </div>
-
-            <div>
-              <dt>Dirección</dt>
-              <dd>{user.address || 'Sin agregar'}</dd>
-            </div>
-          </dl>
-        </section>
-      )}
+    <section className="shop-content">
+      <h1 className="producer-title">Mi perfil</h1>
+      <Remote key={id} load={load}>
+        {(profile) => <ProfileForm initial={profile} />}
+      </Remote>
     </section>
+  );
+}
+
+const fields = {
+  firstName: 'Nombre',
+  lastName: 'Apellido',
+  phone: 'Teléfono',
+  businessName: 'Nombre del emprendimiento',
+  location: 'Ubicación',
+  websiteUrl: 'Sitio web',
+  description: 'Descripción',
+};
+
+function ProfileForm({ initial }: { initial: ShopProfile }) {
+
+  const { updateProfile } = useAccount();
+  const [profile, setProfile] = useState(initial);
+  const [editing, setEditing] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>();
+  const [saved, setSaved] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+
+    e.preventDefault();
+
+    const data = new FormData(e.currentTarget);
+    const changes = Object.fromEntries(
+      (Object.keys(fields) as (keyof typeof fields)[])
+        .map((key) => [key, String(data.get(key)).trim() || null])
+        .filter(
+          ([key, value]) => profile[key as keyof typeof fields] !== value,
+        ),
+    );
+
+    if (changes.firstName === null || changes.businessName === null) {
+      setError(new Error('Completa el nombre y el emprendimiento.'));
+
+      return;
+    }
+
+    if (!Object.keys(changes).length) {
+      setEditing(false);
+
+      setError(null);
+
+      return;
+    }
+
+    setBusy(true);
+
+    setError(null);
+
+    try {
+      const result = await saveProfile(profile.id, changes);
+
+      setProfile(result);
+
+      updateProfile({
+        name: result.firstName,
+        lastName: result.lastName ?? '',
+        phone: result.phone ?? '',
+      });
+
+      setEditing(false);
+
+      setSaved(true);
+    } catch (reason) {
+      setError(reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit}>
+      <p>{profile.email}</p>
+      <div className="shop-grid">
+        {(Object.keys(fields) as (keyof typeof fields)[]).map((key) => (
+          <label className="producer-field" key={key}>
+            <span className="producer-label">{fields[key]}</span>
+            {editing ? (
+              <input
+                name={key}
+                type={
+                  key === 'websiteUrl'
+                    ? 'url'
+                    : key === 'phone'
+                      ? 'tel'
+                      : 'text'
+                }
+                className="producer-input"
+                required={key === 'firstName' || key === 'businessName'}
+                defaultValue={profile[key] ?? ''}
+              />
+            ) : (
+              <span>{profile[key] || 'Sin información'}</span>
+            )}
+          </label>
+        ))}
+      </div>
+      {!!error && <Failure error={error} />}
+      {saved && <p role="status">Perfil actualizado</p>}
+      {editing ? (
+        <>
+          <button disabled={busy} className="producer-btn primary">
+            Guardar cambios
+          </button>{' '}
+          <button
+            type="button"
+            disabled={busy}
+            className="producer-btn soft"
+            onClick={() => {
+
+              setEditing(false);
+
+              setError(null);
+            }}
+          >
+            Cancelar
+          </button>
+        </>
+      ) : (
+        <button
+          key="edit"
+          className="producer-btn primary"
+          type="button"
+          onClick={() => {
+
+            setEditing(true);
+
+            setSaved(false);
+          }}
+        >
+          Editar perfil
+        </button>
+      )}
+    </form>
   );
 }

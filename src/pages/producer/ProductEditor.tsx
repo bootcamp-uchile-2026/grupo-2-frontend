@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { createProduct, deleteProductImage, getFileUrl, getManagedProduct, setPrimaryProductImage, updateProduct, uploadProductImage } from '../../api/producer';
 import type { ManagedProduct } from '../../api/producer';
-import { categories } from '../../data/categories';
+import { useCategories } from '../../components/producer/useCategories';
 import { tagNames } from '../../data/sustainabilityTags';
 import { Icon } from '../../components/producer/Icon';
 import { ImageUploadModal } from '../../components/producer/ImageUploadModal';
@@ -16,7 +16,6 @@ import { TagSelect } from '../../components/producer/TagSelect';
 import { Toast } from '../../components/producer/Toast';
 import type { ToastMessage } from '../../components/producer/Toast';
 import { useProducerId } from '../../components/producer/useProducerId';
-import { useProducerProducts } from '../../store/producerProducts';
 import { categoryFields, clp, digits, emptyProduct, finalPrice, materialsLabel, offerChanges, offerPriceOf, toCreateInput, toFormValues, toUpdateInput, validateProduct } from './productSchema';
 import type { ProductErrors, ProductField, ProductFormValues, SaveMode } from './productSchema';
 
@@ -143,7 +142,7 @@ export function ProductEditor() {
   const editing = productId !== undefined;
   const invalidId = editing && (!Number.isInteger(productId) || productId <= 0);
   const producerId = useProducerId();
-  const recordProduct = useProducerProducts((state) => state.record);
+  const { categories, categoryError, retryCategories } = useCategories();
   const navigate = useNavigate();
   const location = useLocation();
   const [product, setProduct] = useState<ManagedProduct | null>(null);
@@ -206,8 +205,6 @@ export function ProductEditor() {
 
         const form = toFormValues(loaded);
 
-        recordProduct(loaded, loadedImages[0]?.url ?? null);
-
         setProduct(loaded);
 
         setValues(form);
@@ -234,7 +231,7 @@ export function ProductEditor() {
       });
 
     return () => controller.abort();
-  }, [invalidId, producerId, productId, recordProduct]);
+  }, [invalidId, producerId, productId]);
 
   // Avisa antes de cerrar la pestaña con cambios sin guardar.
   useEffect(() => {
@@ -343,48 +340,45 @@ export function ProductEditor() {
 
     try {
       if (!editing || !product) {
-        let created = await createProduct(
+        // Primero guarda el borrador. Publica solo después de confirmar las imágenes y la oferta.
+        const created = await createProduct(
           producerId,
-          toCreateInput(values, isActive),
+          toCreateInput(values, false),
         );
-        const offerPrice = offerPriceOf(values);
-
-        // CreateProductDto no recibe la oferta: se configura con PATCH apenas existe el producto.
-        if (offerPrice) {
-          created = await updateProduct(
-            producerId,
-            created.id,
-            offerChanges(offerPrice, null),
-          );
-        }
-
         let next: ToastMessage = {
           tone: 'success',
           text: successText[action],
           id: Date.now(),
         };
 
-        let imageUrl: string | null = null;
-
-        if (images.length) {
-          try {
-            const result = await syncImages(producerId, created, images);
-
-            created = result.product;
-
-            imageUrl = result.images[0]?.url ?? null;
-          } catch (cause) {
-            next = {
-              tone: 'error',
-              text:
-                'El producto se guardó, pero no pudimos subir las imágenes: ' +
-                failure(cause),
-              id: Date.now(),
-            };
+        try {
+          if (images.length) {
+            await syncImages(producerId, created, images);
           }
-        }
 
-        recordProduct(created, imageUrl);
+          const offer = offerPriceOf(values);
+
+          if (offer || isActive) {
+            const result = await updateProduct(producerId, created.id, {
+              ...(offer ? offerChanges(offer, null) : {}),
+              isActive,
+            });
+
+            if (result.isActive !== isActive) {
+              throw new Error('Estado no confirmado');
+            }
+          }
+        } catch (reason) {
+          next = {
+            tone: 'error',
+            text:
+              'Se creó el producto ID ' +
+              created.id +
+              '. Revisa sus datos antes de volver a intentar. ' +
+              failure(reason),
+            id: Date.now(),
+          };
+        }
 
         setSaved(values);
 
@@ -401,9 +395,15 @@ export function ProductEditor() {
         product.id,
         toUpdateInput(values, isActive, product),
       );
-      const form = toFormValues(updated);
 
-      recordProduct(updated, images[0]?.url ?? null);
+      if (updated.isActive !== isActive) {
+        throw new ApiError(
+          'El servidor no confirmó el estado del producto.',
+          409,
+        );
+      }
+
+      const form = toFormValues(updated);
 
       setProduct(updated);
 
@@ -451,8 +451,6 @@ export function ProductEditor() {
           !result.images.some((item) => item.url === image.url) &&
           URL.revokeObjectURL(image.url),
       );
-
-      recordProduct(result.product, result.images[0]?.url ?? null);
 
       setProduct(result.product);
 
@@ -502,11 +500,8 @@ export function ProductEditor() {
             ? 'El producto que buscas no existe o pertenece a otra tienda.'
             : loadError}
         </p>
-        <Link
-          className="producer-btn primary"
-          to="/productores/productos/nuevo"
-        >
-          Crear un producto <Icon name="plus" />
+        <Link className="producer-btn primary" to="/productores/productos">
+          Volver a Mis productos
         </Link>
       </section>
     );
@@ -651,11 +646,20 @@ export function ProductEditor() {
               >
                 <option value="">Selecciona</option>
                 {categories.map((category) => (
-                  <option key={category.apiId} value={category.apiId}>
+                  <option key={category.id} value={category.id}>
                     {category.name}
                   </option>
                 ))}
               </select>
+              {categoryError && (
+                <button
+                  className="producer-btn soft"
+                  type="button"
+                  onClick={retryCategories}
+                >
+                  Reintentar carga de categorías
+                </button>
+              )}
               {editing && (
                 <p className="field-hint" id="product-category-hint">
                   No se puede cambiar después de crear el producto.

@@ -1,9 +1,10 @@
+import type { ApiProduct, Page } from './client';
 /**
  * Administración de productos del portal de productores. Sigue el contrato de
  * grupo-2-backend (`/producers/{producerId}/products`, rol PRODUCER) y envía el JWT de la sesión.
- * Usa el mismo backend que el catálogo, porque el JWT lo emite ese backend en `POST /auth/login`.
+ * Usa el mismo backend que la autenticación, porque el JWT lo emite ese backend en `POST /auth/login`.
  */
-import { ApiError, PRODUCTS_API_URL, getProductImageUrl, request } from './client';
+import { ApiError, getProductImageUrl, request } from './client';
 
 // ProductImageDto
 export type ProductImage = {
@@ -82,7 +83,11 @@ function authHeaders(): Record<string, string> {
 
   const token = sessionStorage.getItem('eco-token');
 
-  return token ? { Authorization: 'Bearer ' + token } : {};
+  if (!token) {
+    throw new ApiError('Tu sesión expiró. Vuelve a ingresar.', 401);
+  }
+
+  return { Authorization: 'Bearer ' + token };
 }
 
 function productPath(producerId: number, productId?: number) {
@@ -99,11 +104,11 @@ function productPath(producerId: number, productId?: number) {
 async function producerRequest<T>(path: string, init: RequestInit = {}) {
 
   try {
-    return await request<T>(
-      path,
-      { ...init, headers: { ...authHeaders(), ...init.headers } },
-      PRODUCTS_API_URL,
-    );
+    return await request<T>(path, {
+      cache: 'no-store',
+      ...init,
+      headers: { ...authHeaders(), ...init.headers },
+    });
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 401) {
       throw new ApiError(
@@ -124,6 +129,59 @@ async function producerRequest<T>(path: string, init: RequestInit = {}) {
     }
 
     throw cause;
+  }
+}
+
+export type InventoryItem = Omit<
+  ApiProduct,
+  'rating' | 'reviewCount' | 'greenPoints'
+> & { isActive: boolean };
+
+/** GET /producers/{producerId}/products/manage incluye borradores que no aparecen en el catálogo público. */
+export async function getInventory(producerId: number, signal?: AbortSignal) {
+
+  const items = await pages<InventoryItem>(
+    productPath(producerId) + '/manage',
+    signal,
+  );
+
+  if (items.some((item) => item.producerId !== producerId)) {
+    throw new Error('Inventario de otra tienda');
+  }
+
+  return items;
+}
+
+/** Evita mostrar una lista vacía cuando la respuesta es incompleta. */
+async function pages<T>(path: string, signal?: AbortSignal) {
+
+  const items: T[] = [];
+
+  for (let page = 0; ; page++) {
+    const result = await producerRequest<Page<T>>(
+      path + '?size=50&page=' + page,
+      { signal },
+    );
+
+    if (!Array.isArray(result?.content) || !Number.isInteger(result.totalElements) || !Number.isInteger(result.totalPages) || result.page !== page || (!result.content.length && result.totalElements > 0)) {
+      throw new ApiError(
+        'Respuesta incompleta del servidor. Vuelve a intentarlo.',
+        502,
+      );
+    }
+
+    items.push(...result.content);
+
+    if (page + 1 >= result.totalPages) {
+      if (items.length !== result.totalElements) {
+        throw new ApiError(
+          'El listado cambió durante la consulta. Reintenta la carga.',
+          502,
+        );
+      }
+
+      return items;
+    }
   }
 }
 
@@ -188,4 +246,92 @@ export function deleteProductImage( producerId: number, productId: number, image
 export function getFileUrl(fileId: string) {
 
   return getProductImageUrl(fileId);
+}
+
+export type ShopProfile = {
+  id: number;
+  firstName: string;
+  lastName: string | null;
+  phone: string | null;
+  email: string;
+  businessName: string;
+  location: string | null;
+  description: string | null;
+  websiteUrl: string | null;
+};
+
+export type ShopOrder = {
+  id: number;
+  status: string;
+  subtotal: number;
+  createdAt: string;
+  totalProducts: number;
+  preparedProducts: number;
+};
+
+export type ShopDetail = ShopOrder & {
+  items: {
+    id: number;
+    productName: string;
+    quantity: number;
+    isPrepared: boolean;
+  }[];
+};
+
+type ShopStats = {
+  totalProducts: number;
+  activeProducts: number;
+  inactiveProducts: number;
+  outOfStockProducts: number;
+  netSales: number;
+  netUnitsSold: number;
+  pendingPreparationItems: number;
+  co2Avoided: number;
+};
+
+/** Perfil personal y comercial del productor autenticado. */
+export function getProfile(id: number, signal: AbortSignal) {
+
+  return producerRequest<ShopProfile>('/producers/' + id + '/profile', {
+    signal,
+  });
+}
+
+export function saveProfile( id: number, changes: Partial<Omit<ShopProfile, 'id' | 'email'>>, ) {
+
+  return producerRequest<ShopProfile>('/producers/' + id + '/profile', {
+    method: 'PATCH',
+    body: JSON.stringify(changes),
+  });
+}
+
+/** Indicadores mensuales calculados por el backend. */
+export function getStatistics(id: number, signal: AbortSignal) {
+
+  return producerRequest<ShopStats>(
+    '/producers/' + id + '/statistics?period=month',
+    { signal },
+  );
+}
+
+/** Pedidos y líneas correspondientes únicamente a esta tienda. */
+export function getOrders(id: number, signal: AbortSignal) {
+
+  return pages<ShopOrder>('/producers/' + id + '/orders', signal);
+}
+
+export function getOrder(id: number, orderId: number, signal: AbortSignal) {
+
+  return producerRequest<ShopDetail>(
+    '/producers/' + id + '/orders/' + orderId,
+    { signal },
+  );
+}
+
+export function prepareItem(id: number, orderId: number, itemId: number) {
+
+  return producerRequest<ShopDetail>(
+    '/producers/' + id + '/orders/' + orderId + '/items/' + itemId + '/prepare',
+    { method: 'PATCH' },
+  );
 }

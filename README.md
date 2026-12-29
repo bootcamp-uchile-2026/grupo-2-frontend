@@ -53,7 +53,9 @@ El formulario aplica las reglas del backend:
 - Las etiquetas sustentables usan los identificadores del backend (1 a 7), que no ofrece un endpoint para listarlas.
 - Las imágenes deben ser JPG o PNG, de hasta 5 MB, con un máximo de tres por producto. En un producto nuevo se suben al guardarlo por primera vez. En la edición se suben al confirmar el modal.
 
-Con `VITE_PRODUCTS_API_URL=/mock-api`, la API simulada replica estos endpoints, sus errores 401, 403 y 409, y las imágenes en `/public/...`. Para probarla sin el backend compartido, define `API_UPSTREAM=http://localhost:3100` y entra con la misma cuenta de productor del backend (`saboresdelatierra@buenorigen.test`, productor 4, contraseña `ProducerTest2026!`).
+El portal usa el mismo origen que el login (`VITE_API_URL`, por defecto `/api`). Las rutas antiguas bajo `/productor` redirigen a `/productores`. El inventario se recupera de `GET /producers/{producerId}/products/manage` en cada visita, con todas sus páginas. Los errores permiten reintentar y no se interpretan como una tienda vacía. Los borradores se guardan con `isActive: false`. El contrato permite despublicar y eliminar imágenes, pero no archivar ni eliminar productos.
+
+Inicio consulta `/statistics`, Mi perfil usa `GET` y `PATCH` en `/profile` y Ventas consulta `/orders` y el detalle de cada pedido. Con el pedido en preparación se puede confirmar cada línea mediante `PATCH /orders/{orderId}/items/{itemId}/prepare`. Estas rutas llevan el prefijo `/producers/{producerId}`. Marketing queda pendiente de un contrato de backend.
 
 ## JSON Server para pruebas manuales
 

@@ -736,7 +736,7 @@ const { acceptImageFiles } = await server.ssrLoadModule(
 const { ProductEditor } = await server.ssrLoadModule(
   '/src/pages/producer/ProductEditor.tsx',
 );
-const { ProducerLayout } = await server.ssrLoadModule(
+const { ProducerLayout, ProducerPlaceholder } = await server.ssrLoadModule(
   '/src/components/producer/ProducerLayout.tsx',
 );
 const session = new Map();
@@ -904,6 +904,10 @@ test('El productor crea, configura la oferta, publica y administra las imágenes
     schema.toCreateInput(validProduct, false),
   );
   assert.equal(created.isActive, false);
+  const inventory = await producerApi.getInventory(4);
+  assert.ok(inventory.some((item) => item.id === created.id && !item.isActive));
+  assert.ok(inventory.every((item) => item.producerId === 4));
+  await assert.rejects(producerApi.getInventory(2), { status: 403 });
   assert.equal(created.categoryName, 'Alimentos');
   assert.deepEqual(created.sustainabilityAttributeIds, [5, 6]);
   await assert.rejects(
@@ -1032,39 +1036,7 @@ test('Nuevo Producto muestra el formulario, las imágenes y las acciones del dis
 const { ProductList } = await server.ssrLoadModule(
   '/src/pages/producer/ProductList.tsx',
 );
-const { useProducerProducts } = await server.ssrLoadModule(
-  '/src/store/producerProducts.ts',
-);
-const listedProduct = (id, overrides = {}) => ({
-  id,
-  producerId: 4,
-  producerName: 'Sabores de la Tierra',
-  name: 'Oatlove',
-  categoryId: 1,
-  categoryName: 'Alimentos',
-  description: 'Cereal orgánico elaborado con solo 3 ingredientes.',
-  price: 5990,
-  offerPrice: 5391,
-  configuredOfferPrice: 5391,
-  offerStartAt: null,
-  offerEndAt: null,
-  finalPrice: 5391,
-  discountPercentage: 10,
-  stock: 5,
-  available: true,
-  isActive: false,
-  co2Avoided: 0,
-  greenPoints: 0,
-  primaryImageFileId: null,
-  imageFileIds: [],
-  images: [],
-  sustainabilityAttributeIds: [5],
-  details: null,
-  ...overrides,
-});
-
-test('Mis productos muestra el estado vacío con el acceso a crear un producto', () => {
-  useProducerProducts.setState({ products: [] });
+test('Mis productos espera al inventario antes de indicar que está vacío', () => {
   const html = render(
     ProductList,
     '/productores/productos',
@@ -1072,49 +1044,9 @@ test('Mis productos muestra el estado vacío con el acceso a crear un producto',
     {},
     producerAccount,
   );
-  assert.match(html, /Tu primer producto empieza aquí/);
-  assert.match(
-    html,
-    /<a class="producer-btn primary" href="\/productores\/productos\/nuevo"[^>]*>Crear un producto/,
-  );
+  assert.match(html, /Cargando mis productos/);
+  assert.doesNotMatch(html, /Tu primer producto/);
   assert.doesNotMatch(html, /<table/);
-});
-
-test('Los productos guardados quedan en localStorage con su estado y sin URL temporales', () => {
-  useProducerProducts.setState({ products: [] });
-  const { record, remove } = useProducerProducts.getState();
-  record(listedProduct(4), 'blob:http://localhost/tmp');
-  record(
-    listedProduct(1, {
-      name: 'Miel de Ulmo Artesanal',
-      isActive: true,
-      finalPrice: 6291,
-      stock: 19,
-    }),
-    '/public/productos/miel.png',
-  );
-  record(
-    listedProduct(3, { name: 'Harina Trigo Integral', stock: 0 }),
-    null,
-    'archived',
-  );
-  record(listedProduct(9, { producerId: 2, name: 'De otra tienda' }));
-  const stored = useProducerProducts.getState().products;
-  assert.equal(stored.find((entry) => entry.id === 4).imageUrl, null);
-  record(listedProduct(3, { name: 'Harina Trigo Integral', stock: 0 }));
-  assert.equal(
-    useProducerProducts.getState().products.find((entry) => entry.id === 3)
-      .status,
-    'archived',
-  );
-  remove(4, 3);
-  assert.deepEqual(
-    useProducerProducts
-      .getState()
-      .products.filter((entry) => entry.producerId === 4)
-      .map((entry) => entry.id),
-    [4, 1],
-  );
 });
 
 const { destinationFor } = await server.ssrLoadModule('/src/store/account.ts');
@@ -1196,5 +1128,91 @@ test('Administración exige JWT y envía solo los cambios por PATCH', async (t) 
     ['/producers/5/status', 'PATCH', 'Bearer demo', { isActive: false }],
     ['/producers/5/profile', 'PATCH', 'Bearer demo', { firstName: 'Ana' }],
     ['/orders/7/status', 'PATCH', 'Bearer demo', { status: 'PREPARING' }],
+  ]);
+});
+
+test('Las secciones secundarias del portal no ofrecen crear productos', () => {
+  for (const title of ['Inicio', 'Ventas', 'Marketing', 'Mi perfil', 'Ayuda']) {
+    const html = renderToString(
+      createElement(
+        MemoryRouter,
+        null,
+        createElement(ProducerPlaceholder, { title }),
+      ),
+    );
+    assert.ok(html.includes(title));
+    assert.doesNotMatch(html, /Nuevo Producto|productos\/nuevo/i);
+  }
+});
+
+test('Inventario consulta cada página con JWT, sin recuperar registros del navegador', async (t) => {
+  const previous = session.get('eco-token');
+  session.set('eco-token', 'test');
+  t.after(() => {
+    if (previous) {
+      session.set('eco-token', previous);
+    } else {
+      session.delete('eco-token');
+    }
+  });
+  const mock = t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const parsed = new URL(url);
+    assert.equal(parsed.pathname, '/producers/4/products/manage');
+    assert.equal(init.headers.Authorization, 'Bearer test');
+    assert.equal(init.cache, 'no-store');
+    const page = Number(parsed.searchParams.get('page'));
+    return Response.json({
+      page,
+      totalPages: 2,
+      totalElements: 2,
+      content: [{ id: page + 1, producerId: 4, isActive: page === 0 }],
+    });
+  });
+  assert.deepEqual(
+    (await producerApi.getInventory(4)).map((p) => p.id),
+    [1, 2],
+  );
+  mock.mock.mockImplementation(async () => Response.json({ message: 'No autorizado' }, { status: 403 }),
+  );
+  await assert.rejects(producerApi.getInventory(4), { status: 403 });
+  mock.mock.mockImplementation(async () => Response.json({ content: [], page: 0, totalPages: 1, totalElements: 3 }),
+  );
+  await assert.rejects(producerApi.getInventory(4), { status: 502 });
+});
+
+test('Perfil, estadísticas y preparación utilizan el identificador del productor y JWT', async (t) => {
+  const previous = session.get('eco-token');
+  session.set('eco-token', 'test');
+  t.after(() => {
+    if (previous) {
+      session.set('eco-token', previous);
+    } else {
+      session.delete('eco-token');
+    }
+  });
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(init.headers.Authorization, 'Bearer test');
+    calls.push([init.method ?? 'GET', new URL(url).pathname, init.body]);
+    return Response.json({
+      page: 0,
+      totalPages: 0,
+      totalElements: 0,
+      content: [],
+    });
+  });
+  await producerApi.getProfile(4);
+  await producerApi.saveProfile(4, { phone: '123' });
+  await producerApi.getStatistics(4);
+  await producerApi.getOrders(4);
+  await producerApi.getOrder(4, 2);
+  await producerApi.prepareItem(4, 2, 7);
+  assert.deepEqual(calls, [
+    ['GET', '/producers/4/profile', undefined],
+    ['PATCH', '/producers/4/profile', '{"phone":"123"}'],
+    ['GET', '/producers/4/statistics', undefined],
+    ['GET', '/producers/4/orders', undefined],
+    ['GET', '/producers/4/orders/2', undefined],
+    ['PATCH', '/producers/4/orders/2/items/7/prepare', undefined],
   ]);
 });

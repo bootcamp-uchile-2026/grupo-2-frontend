@@ -30,7 +30,9 @@ import { ProducerLayout, ProducerPlaceholder } from './components/producer/Produ
 import { ProductEditor } from './pages/producer/ProductEditor';
 import { ProductList } from './pages/producer/ProductList';
 import { Admin } from './pages/Admin';
-import { ProducerPortal } from './pages/ProducerPortal';
+import { ProducerHome } from './pages/ProducerHome';
+import { ProducerSales } from './pages/ProducerSales';
+import { ProducerProfile } from './pages/ProducerProfile';
 
 function LegacyRedirect({ to }: { to: string }) {
 
@@ -44,6 +46,18 @@ function ProductRoute() {
   const location = useLocation();
 
   return <Product key={location.search} />;
+}
+
+function LegacyProducerRoute() {
+
+  const { pathname, search, hash } = useLocation();
+
+  return (
+    <Navigate
+      replace
+      to={'/productores' + pathname.slice('/productor'.length) + search + hash}
+    />
+  );
 }
 
 function EditProductRoute() {
@@ -69,27 +83,21 @@ export function App() {
       <AccountProvider>
         <Routes>
           <Route path="/admin/*" element={<Admin />} />
-          <Route path="/productor/*" element={<ProducerPortal />} />
+          <Route path="/productor/*" element={<LegacyProducerRoute />} />
           <Route path="/productores" element={<ProducerLayout />}>
-            <Route index element={<ProducerPlaceholder title="Inicio" />} />
+            <Route index element={<ProducerHome />} />
             <Route path="productos" element={<ProductList />} />
             <Route path="productos/nuevo" element={<ProductEditor />} />
             <Route
               path="productos/:productId/editar"
               element={<EditProductRoute />}
             />
-            <Route
-              path="ventas"
-              element={<ProducerPlaceholder title="Ventas" />}
-            />
+            <Route path="ventas/:orderId?" element={<ProducerSales />} />
             <Route
               path="marketing"
               element={<ProducerPlaceholder title="Marketing" />}
             />
-            <Route
-              path="perfil"
-              element={<ProducerPlaceholder title="Mi perfil" />}
-            />
+            <Route path="perfil" element={<ProducerProfile />} />
             <Route path="*" element={<ProducerPlaceholder title="Ayuda" />} />
           </Route>
           <Route element={<Layout layer={layer} setLayer={setLayer} />}>

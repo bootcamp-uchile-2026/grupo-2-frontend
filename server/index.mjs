@@ -606,7 +606,7 @@ function productImage(product, rawImageId) {
   return image;
 }
 
-async function producerRoute(req, path) {
+async function producerRoute(req, path, url) {
   const match = path.match(
     /^\/producers\/([^/]+)\/products(?:\/([^/]+)(?:\/images(?:\/([^/]+)(\/primary)?)?)?)?$/,
   );
@@ -627,6 +627,24 @@ async function producerRoute(req, path) {
     }
 
     return null;
+  }
+
+  if (rawProductId === 'manage' && req.method === 'GET') {
+    const result = paginate(
+      db.products.filter((item) => item.producerId === producerId),
+      url.searchParams,
+      productSortFields,
+    );
+    return [
+      200,
+      {
+        ...result,
+        content: result.content.map((item) => ({
+          ...productSummary(item),
+          isActive: item.isActive !== false,
+        })),
+      },
+    ];
   }
 
   const product = ownedProduct(producerId, rawProductId);
@@ -721,7 +739,7 @@ async function route(req) {
     return [200, files.get(publicFile[1])];
   }
 
-  const producer = await producerRoute(req, path);
+  const producer = await producerRoute(req, path, url);
 
   if (producer) {
     return producer;

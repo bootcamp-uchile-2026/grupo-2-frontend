@@ -23,26 +23,6 @@ const copy = {
     busy: 'Despublicando…',
     icon: 'eyeOff',
   },
-  archive: {
-    title: '¿Archivar producto?',
-    text: [
-      'El producto se ocultará del catálogo activo.',
-      'Podrás recuperarlo desde el panel de "Mis productos".',
-    ],
-    action: 'Archivar producto',
-    busy: 'Archivando…',
-    icon: 'folder',
-  },
-  delete: {
-    title: '¿Eliminar producto?',
-    text: [
-      'El producto seleccionado se eliminará del catálogo.',
-      'Esta acción no se puede deshacer.',
-    ],
-    action: 'Eliminar producto',
-    busy: 'Eliminando…',
-    icon: 'trash',
-  },
 } as const;
 
 export type ProductDialogMode = keyof typeof copy;
@@ -50,7 +30,7 @@ export type ProductDialogMode = keyof typeof copy;
 // Mientras se guarda, Escape y el fondo no cierran el diálogo.
 const keepOpen = () => {};
 
-/** Confirmación para publicar, despublicar, archivar o eliminar, con la vista previa del producto. */
+/** Confirmación para publicar o despublicar, con la vista previa del producto. */
 export function PublishDialog({ mode, product, busy, onConfirm, onCancel, }: { mode: ProductDialogMode; product: ComponentProps<typeof ProductPreviewCard>; busy: boolean; onConfirm: () => void; onCancel: () => void; }) {
 
   const text = copy[mode];
@@ -76,9 +56,7 @@ export function PublishDialog({ mode, product, busy, onConfirm, onCancel, }: { m
         </button>
         <button
           type="button"
-          className={
-            'producer-btn ' + (mode === 'delete' ? 'danger' : 'primary')
-          }
+          className="producer-btn primary"
           onClick={onConfirm}
           disabled={busy}
           aria-busy={busy || undefined}

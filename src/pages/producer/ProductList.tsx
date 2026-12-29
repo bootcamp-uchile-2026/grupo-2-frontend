@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
-import { updateProduct } from '../../api/producer';
-import { categories } from '../../data/categories';
+import { ProductImage } from '../../components/ProductImage';
+import { getInventory, getManagedProduct, getFileUrl, updateProduct } from '../../api/producer';
+import { useCategories } from '../../components/producer/useCategories';
 import { tagNames } from '../../data/sustainabilityTags';
 import { Modal } from '../../components/Modal';
 import { Icon } from '../../components/producer/Icon';
@@ -12,21 +13,46 @@ import type { ProductDialogMode } from '../../components/producer/PublishDialog'
 import { Toast } from '../../components/producer/Toast';
 import type { ToastMessage } from '../../components/producer/Toast';
 import { useProducerId } from '../../components/producer/useProducerId';
-import { useProducerProducts } from '../../store/producerProducts';
-import type { ProducerProductEntry, ProducerProductStatus } from '../../store/producerProducts';
+import type { InventoryItem } from '../../api/producer';
 import { clp } from './productSchema';
+
+type ProducerProductStatus = 'published' | 'draft';
+
+type ProducerProductEntry = Pick<
+  InventoryItem,
+  | 'id'
+  | 'name'
+  | 'categoryId'
+  | 'stock'
+  | 'finalPrice'
+  | 'primaryImageFileId'
+  | 'co2Avoided'
+> & {
+  status: ProducerProductStatus;
+  description: string;
+  tags: number[];
+  imageUrl: string | null;
+};
+
+function row(item: InventoryItem): ProducerProductEntry {
+
+  return {
+    ...item,
+    status: item.isActive ? 'published' : 'draft',
+    description: '',
+    tags: [],
+    imageUrl: null,
+  };
+}
 
 const statusLabel: Record<ProducerProductStatus, string> = {
   published: 'Publicado',
   draft: 'Borrador',
-  archived: 'Archivado',
 };
 
 const successText: Record<ProductDialogMode, string> = {
   publish: 'Producto publicado con éxito',
   unpublish: 'Producto despublicado. Quedó guardado como borrador',
-  archive: 'Producto archivado con éxito',
-  delete: 'Producto eliminado con éxito',
 };
 
 type Dialog = {
@@ -56,11 +82,49 @@ const previewProps = (product: ProducerProductEntry) => ({
 export function ProductList() {
 
   const producerId = useProducerId();
+
+  if (producerId === null) {
+    return null;
+  }
+
+  return <Inventory key={producerId} producerId={producerId} />;
+}
+
+function Inventory({ producerId }: { producerId: number }) {
+
+  const [products, setProducts] = useState<ProducerProductEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [attempt, retry] = useState(0);
+
+  useEffect(() => {
+
+    const controller = new AbortController();
+
+    getInventory(producerId, controller.signal)
+      .then((items) => {
+
+        if (!controller.signal.aborted) {
+          setProducts(items.map(row));
+
+          setLoading(false);
+        }
+      })
+      .catch((reason) => {
+
+        if (!controller.signal.aborted) {
+          setError(failure(reason));
+
+          setLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [producerId, attempt]);
+
   const location = useLocation();
+  const { categories, categoryError, retryCategories } = useCategories();
   const navigate = useNavigate();
-  const all = useProducerProducts((state) => state.products);
-  const record = useProducerProducts((state) => state.record);
-  const remove = useProducerProducts((state) => state.remove);
   const [query, setQuery] = useState('');
   const [status, setStatusFilter] = useState<ProducerProductStatus | ''>('');
   const [categoryId, setCategoryId] = useState('');
@@ -87,13 +151,31 @@ export function ProductList() {
     }
   }, [location.pathname, location.state, navigate]);
 
-  if (producerId === null) {
-    return null;
+  if (loading) {
+    return <p role="status">Cargando mis productos…</p>;
   }
 
-  const products = all
-    .filter((product) => product.producerId === producerId)
-    .toSorted((a, b) => a.id - b.id);
+  if (error) {
+    return (
+      <section>
+        <p role="alert">{error}</p>
+        <button
+          className="producer-btn primary"
+          onClick={() => {
+
+            setError('');
+
+            setLoading(true);
+
+            retry(attempt + 1);
+          }}
+        >
+          Reintentar
+        </button>
+      </section>
+    );
+  }
+
   const search = query.trim().toLowerCase();
   const visible = products.filter(
     (product) => (!search ||
@@ -103,9 +185,29 @@ export function ProductList() {
       (!categoryId || product.categoryId === Number(categoryId)),
   );
 
-  function openDialog(mode: Dialog['mode'], product: ProducerProductEntry) {
+  async function openDialog( mode: Dialog['mode'], product: ProducerProductEntry, ) {
 
     setMenu(null);
+
+    // La lista no incluye descripción ni atributos. Consultarlos solo al abrir la ficha.
+    try {
+      const detail = await getManagedProduct(producerId, product.id);
+      const imageUrl = detail.primaryImageFileId
+        ? await getFileUrl(detail.primaryImageFileId).catch(() => null)
+        : null;
+
+      product = {
+        ...product,
+        description: detail.description ?? '',
+        tags: detail.sustainabilityAttributeIds ?? [],
+        imageUrl,
+        stock: detail.stock,
+      };
+    } catch (reason) {
+      notify('error', failure(reason));
+
+      return;
+    }
 
     if (mode === 'publish' && !publishable(product)) {
       notify(
@@ -128,16 +230,19 @@ export function ProductList() {
     setBusy(true);
 
     try {
-      // El backend no elimina productos: al archivar o eliminar se ocultan de la tienda.
       const updated = await updateProduct(producerId, product.id, {
         isActive: mode === 'publish',
       });
 
-      if (mode === 'delete') {
-        remove(producerId, product.id);
-      } else {
-        record(updated, undefined, mode === 'archive' ? 'archived' : undefined);
+      if (updated.isActive !== (mode === 'publish')) {
+        throw new ApiError(
+          'El servidor no confirmó el estado solicitado.',
+          409,
+        );
       }
+
+      setProducts((current) => current.map((item) => (item.id === updated.id ? row(updated) : item)),
+      );
 
       notify('success', successText[mode]);
     } catch (cause) {
@@ -231,11 +336,20 @@ export function ProductList() {
           >
             <option value="">Todas</option>
             {categories.map((category) => (
-              <option key={category.apiId} value={category.apiId}>
+              <option key={category.id} value={category.id}>
                 {category.name}
               </option>
             ))}
           </select>
+          {categoryError && (
+            <button
+              className="producer-btn soft"
+              type="button"
+              onClick={retryCategories}
+            >
+              Reintentar carga de categorías
+            </button>
+          )}
         </label>
       </div>
 
@@ -255,7 +369,12 @@ export function ProductList() {
               <td>
                 <div className="product-table-item">
                   <span className="product-table-thumb">
-                    {product.imageUrl ? (
+                    {product.primaryImageFileId ? (
+                      <ProductImage
+                        name={product.name}
+                        fileId={product.primaryImageFileId}
+                      />
+                    ) : product.imageUrl ? (
                       <img src={product.imageUrl} alt="" />
                     ) : (
                       <Icon name="bag" size={36} />
@@ -343,7 +462,7 @@ export function ProductList() {
   );
 }
 
-/** Menú «Más» de cada fila: vista previa, despublicar o archivar y eliminar. */
+/** Menú «Más» de cada fila: vista previa y despublicación. */
 function MoreMenu({ product, open, onToggle, onClose, onSelect, }: { product: ProducerProductEntry; open: boolean; onToggle: () => void; onClose: () => void; onSelect: (mode: Dialog['mode']) => void; }) {
 
   const ref = useRef<HTMLDivElement>(null);
@@ -401,18 +520,6 @@ function MoreMenu({ product, open, onToggle, onClose, onSelect, }: { product: Pr
               <Icon name="eyeOff" size={16} /> Despublicar
             </button>
           )}
-          {product.status !== 'archived' && (
-            <button type="button" onClick={() => onSelect('archive')}>
-              <Icon name="folder" size={16} /> Archivar
-            </button>
-          )}
-          <button
-            type="button"
-            className="danger"
-            onClick={() => onSelect('delete')}
-          >
-            <Icon name="trash" size={16} /> Eliminar
-          </button>
         </div>
       )}
     </div>
