@@ -1,3 +1,5 @@
+import { EcoTags } from '../components/EcoTags';
+import { useProductTags } from '../api/useProductTags';
 import { GreenFootprint } from '../components/GreenFootprint';
 import { hitoAsset } from '../data/hito3';
 import { CartOptions } from '../components/CartOptions';
@@ -10,6 +12,16 @@ import { useAccount } from '../store/account';
 import { Steps } from '../components/Steps';
 import { EmptyIllustration } from '../components/EmptyIllustration';
 import type { CartItem } from '../store/cart';
+
+function CartTags({ item }: { item: CartItem }) {
+
+  const tags = useProductTags(
+    item.productId,
+    item.productId ? undefined : productAttributes(item.name),
+  );
+
+  return <EcoTags tags={tags} />;
+}
 
 export function Cart({ openAuth }: { openAuth: () => void }) {
 
@@ -88,8 +100,11 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
                   <article className="cart-line" key={`${p.name}-${i}`}>
                     <ProductImage
                       name={p.name}
+                      category={p.category}
+                      productId={p.productId}
+                      fileId={p.fileId}
                       source={
-                        p.name === 'Polerón Montana'
+                        !p.productId && p.name === 'Polerón Montana'
                           ? hitoAsset('montana-cart.png')
                           : undefined
                       }
@@ -97,10 +112,9 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
                     <div className="cart-line-info">
                       <h3>{p.name}</h3>
                       <p>
-                        {
+                        {!p.productId &&
                           products.find(({ name }) => name === p.name)
-                            ?.description
-                        }
+                            ?.description}
                       </p>
                       <CartOptions index={i} />
                       {p.category && (
@@ -112,13 +126,7 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
                           <img src="/img/final-figma/edit.svg" alt="" />
                         </Link>
                       )}
-                      <div className="final-cart-tags">
-                        {productAttributes(p.name)
-                          .slice(0, 2)
-                          .map((attribute) => (
-                            <span key={attribute}>{attribute}</span>
-                          ))}
-                      </div>
+                      <CartTags item={p} />
                       <p className="final-line-impact">
                         {cartFootprint([p]).co2 !== null &&
                           `${cartFootprint([p]).co2?.toLocaleString('es-CL')} kg CO₂ ahorrados · `}

@@ -816,3 +816,21 @@
 .redesigned-home .home-categories .category-card span {
   font-weight: 400;
 }
+@media (min-width: 1360px) {
+  .site-navigation.home-navigation .site-header {
+    padding-inline: 24px 42px;
+    gap: 34px;
+  }
+  .site-navigation.home-navigation
+    .header-actions:not(:has(.account-greeting-button)) {
+    gap: 36px;
+  }
+  .site-navigation.home-navigation .announcement-bar p {
+    font:
+      500 14px/20px Poppins,
+      sans-serif;
+  }
+  .site-navigation.home-navigation .header-search {
+    height: 34px;
+  }
+}

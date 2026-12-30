@@ -25,14 +25,12 @@ import './hito3.css';
 import './pages/Home.css';
 import './pages/Catalog.css';
 import './pages/Purchase.css';
+import './pages/Product.css';
 import { Favorites } from './pages/Favorites';
 import { ProducerLayout, ProducerPlaceholder } from './components/producer/ProducerLayout';
 import { ProductEditor } from './pages/producer/ProductEditor';
 import { ProductList } from './pages/producer/ProductList';
 import { Admin } from './pages/Admin';
-import { ProducerHome } from './pages/ProducerHome';
-import { ProducerSales } from './pages/ProducerSales';
-import { ProducerProfile } from './pages/ProducerProfile';
 
 function LegacyRedirect({ to }: { to: string }) {
 
@@ -85,19 +83,25 @@ export function App() {
           <Route path="/admin/*" element={<Admin />} />
           <Route path="/productor/*" element={<LegacyProducerRoute />} />
           <Route path="/productores" element={<ProducerLayout />}>
-            <Route index element={<ProducerHome />} />
+            <Route index element={<ProducerPlaceholder title="Inicio" />} />
             <Route path="productos" element={<ProductList />} />
             <Route path="productos/nuevo" element={<ProductEditor />} />
             <Route
               path="productos/:productId/editar"
               element={<EditProductRoute />}
             />
-            <Route path="ventas/:orderId?" element={<ProducerSales />} />
+            <Route
+              path="ventas/:orderId?"
+              element={<ProducerPlaceholder title="Ventas" />}
+            />
             <Route
               path="marketing"
               element={<ProducerPlaceholder title="Marketing" />}
             />
-            <Route path="perfil" element={<ProducerProfile />} />
+            <Route
+              path="perfil"
+              element={<ProducerPlaceholder title="Mi perfil" />}
+            />
             <Route path="*" element={<ProducerPlaceholder title="Ayuda" />} />
           </Route>
           <Route element={<Layout layer={layer} setLayer={setLayer} />}>

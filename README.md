@@ -55,7 +55,7 @@ El formulario aplica las reglas del backend:
 
 El portal usa el mismo origen que el login (`VITE_API_URL`, por defecto `/api`). Las rutas antiguas bajo `/productor` redirigen a `/productores`. El inventario se recupera de `GET /producers/{producerId}/products/manage` en cada visita, con todas sus páginas. Los errores permiten reintentar y no se interpretan como una tienda vacía. Los borradores se guardan con `isActive: false`. El contrato permite despublicar y eliminar imágenes, pero no archivar ni eliminar productos.
 
-Inicio consulta `/statistics`, Mi perfil usa `GET` y `PATCH` en `/profile` y Ventas consulta `/orders` y el detalle de cada pedido. Con el pedido en preparación se puede confirmar cada línea mediante `PATCH /orders/{orderId}/items/{itemId}/prepare`. Estas rutas llevan el prefijo `/producers/{producerId}`. Marketing queda pendiente de un contrato de backend.
+Inicio, Ventas, Marketing y Mi perfil muestran un aviso de disponibilidad hasta que UX/UI defina sus pantallas. Los servicios de estadísticas, perfil y pedidos se conservan en el cliente REST. Estas secciones no los invocan.
 
 ## JSON Server para pruebas manuales
 

@@ -1,16 +1,11 @@
 import { ShopCard } from './ProductCard';
-import { localProductName, productAttributes, productUrl, products, quickSelection } from '../data/products';
+import { productUrl } from '../data/products';
 import { productCategorySlugs } from '../data/categories';
 import type { ApiProduct } from '../api/client';
 
 export function CatalogProductCard({ product, presentation, }: { product: ApiProduct; presentation?: 'home' | 'catalog'; }) {
 
   const category = productCategorySlugs[product.categoryId];
-  const localName = localProductName(product.name);
-  const local = products.find(({ name }) => name === localName);
-  const selection = local
-    ? quickSelection(local)
-    : { size: 'Única', color: 'Único' };
 
   return (
     <ShopCard
@@ -28,15 +23,15 @@ export function CatalogProductCard({ product, presentation, }: { product: ApiPro
       rating={product.rating}
       available={product.available}
       discount={product.discountPercentage}
-      attributes={productAttributes(localName, product.attributes)}
+      attributes={product.attributes}
       selection={{
         name: product.name,
         productId: product.id,
         category,
         fileId: product.primaryImageFileId,
         originalPrice: product.price,
-        size: selection.size,
-        color: selection.color,
+        size: 'Única',
+        color: 'Único',
         price: product.finalPrice,
         co2Avoided: product.co2Avoided,
         greenPoints: product.greenPoints,

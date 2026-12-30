@@ -317,3 +317,17 @@
 .access-content .access-register .btn {
   margin-top: 40px;
 }
+.site-navigation.home-navigation.access-navigation .announcement-bar {
+  background: #edeee6;
+}
+.access-content .access-google {
+  gap: 20px;
+  color: #555;
+  font:
+    500 14px/20px Arial,
+    sans-serif;
+}
+.access-content .access-google img {
+  width: 16px;
+  height: 16px;
+}

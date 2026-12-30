@@ -4,15 +4,15 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../components/EmptyState';
 import { Pagination } from '../components/Pagination';
-import { getAllProducts } from '../api/client';
-import type { ApiProduct, ProductQuery } from '../api/client';
+import { getAllProducts, getProduct } from '../api/client';
+import type { ProductDetail, ProductQuery } from '../api/client';
 import { categories } from '../data/categories';
 import { CatalogFilters } from '../components/CatalogFilters';
 import { defaultFilters, matchesVariants } from '../data/catalogFilters';
 import type { Filters } from '../data/catalogFilters';
-import { localProductName, productAttributes } from '../data/products';
+import { loadTags } from '../api/useProductTags';
 
-const size = 20;
+const size = 12;
 
 // Campos de ordenamiento autorizados por GET /products.
 const sortParams: Record<
@@ -37,7 +37,7 @@ function CatalogView({ category }: { category: string }) {
 
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [result, setResult] = useState<ApiProduct[] | null>(null);
+  const [result, setResult] = useState<ProductDetail[] | null>(null);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState(true);
@@ -55,6 +55,7 @@ function CatalogView({ category }: { category: string }) {
   const categoryId = selected?.apiId;
   const missing = Boolean(category) && categoryId === undefined;
   const sort = filters.sort;
+  const needsTags = filters.attributes.length > 0;
 
   useEffect(() => {
 
@@ -65,7 +66,22 @@ function CatalogView({ category }: { category: string }) {
     const controller = new AbortController();
 
     getAllProducts({ categoryId, size, ...sortParams[sort] }, controller.signal)
-      .then((products) => {
+      .then(async (products) => {
+
+        if (needsTags) {
+          for (let i = 0; i < products.length; i += 6) {
+            if (controller.signal.aborted) {
+              return;
+            }
+
+            await Promise.all(
+              products.slice(i, i + 6).map(async (product) => {
+
+                product.attributes ??= await loadTags(product.id);
+              }),
+            );
+          }
+        }
 
         if (controller.signal.aborted) {
           return;
@@ -74,6 +90,35 @@ function CatalogView({ category }: { category: string }) {
         setError('');
 
         setResult(products);
+
+        // La grilla queda disponible mientras llegan las variantes por ID.
+        if (categoryId) {
+          const enriched: ProductDetail[] = [];
+
+          for (let i = 0; i < products.length; i += 6) {
+            if (controller.signal.aborted) {
+              return;
+            }
+
+            const batch = await Promise.all(
+              products.slice(i, i + 6).map(async (product) => {
+
+                const detail = await getProduct(
+                  product.id,
+                  controller.signal,
+                ).catch(() => null);
+
+                return { ...product, details: detail?.details };
+              }),
+            );
+
+            enriched.push(...batch);
+          }
+
+          if (!controller.signal.aborted) {
+            setResult(enriched);
+          }
+        }
       })
       .catch((cause) => {
 
@@ -83,11 +128,11 @@ function CatalogView({ category }: { category: string }) {
       });
 
     return () => controller.abort();
-  }, [categoryId, missing, sort]);
+  }, [categoryId, missing, sort, needsTags]);
 
   function apply(next: Filters) {
 
-    if (next.sort !== sort) {
+    if (next.sort !== sort || needsTags !== Boolean(next.attributes.length)) {
       setResult(null);
 
       setError('');
@@ -113,12 +158,11 @@ function CatalogView({ category }: { category: string }) {
         (!filters.offers || product.finalPrice < product.price) &&
         (filters.maxPrice === defaultFilters.maxPrice ||
           product.finalPrice <= filters.maxPrice) &&
-        filters.attributes.every((attribute) => productAttributes(
-            localProductName(product.name),
-            product.attributes,
-          ).includes(attribute),
+        filters.attributes.every((attribute) => product.attributes?.some(
+            (tag) => tag.toLowerCase() === attribute.toLowerCase(),
+          ),
         ) &&
-        matchesVariants(localProductName(product.name), filters),
+        matchesVariants(product, filters),
     ) ?? [];
   const visible = filtered.slice(page * size, (page + 1) * size);
 
@@ -192,6 +236,7 @@ function CatalogView({ category }: { category: string }) {
           <aside className="catalog-sidebar">
             <div id="catalog-filters" hidden={!open}>
               <CatalogFilters
+                products={result ?? []}
                 category={category}
                 categories={categories}
                 draft={draft}

@@ -18,7 +18,7 @@ const copy = {
     'Pedidos',
     'Consulta las compras del ecommerce y gestiona su preparación y despacho.',
     'Nombre del pedido',
-    'Número, destinatario o producto',
+    'Número, cliente o productor',
   ],
   productos: [
     'Productos',
@@ -29,7 +29,7 @@ const copy = {
 };
 const headers = {
   productores: ['Productor', 'Tienda', 'Estado', 'Acciones'],
-  pedidos: ['Pedido', 'Destinatario', 'Total', 'Estado', 'Acciones'],
+  pedidos: ['Pedido', 'Cliente / Productor', 'Total', 'Estado', 'Acciones'],
   productos: ['Producto', 'Tienda', 'Precio', 'Stock'],
 };
 
@@ -42,6 +42,23 @@ async function loadPeople(signal: AbortSignal) {
 
   return { people, info };
 }
+
+async function loadOrders(signal: AbortSignal) {
+
+  const [sales, info] = await Promise.all([
+    orders(signal),
+    catalog(signal).catch(() => null),
+  ]);
+
+  return { sales, info };
+}
+
+const orderDay = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'America/Santiago',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
 export function Directory({ section }: { section: Section }) {
 
@@ -57,8 +74,10 @@ export function Directory({ section }: { section: Section }) {
           )}
         </Remote>
       ) : section === 'pedidos' ? (
-        <Remote load={orders}>
-          {(sales) => <Rows section={section} sales={sales} />}
+        <Remote load={loadOrders}>
+          {({ sales, info }) => (
+            <Rows section={section} sales={sales} info={info} />
+          )}
         </Remote>
       ) : (
         <Remote load={catalog}>
@@ -85,6 +104,16 @@ function Rows({ section, people = [], sales = [], info, }: { section: Section; p
   const [status, setStatus] = useState('');
   const [filter, setFilter] = useState('');
   const [, , label, hint] = copy[section];
+  const stores = new Map(
+    info?.items.map((product) => [product.id, product.producerName]),
+  );
+
+  const sellers = (order: Purchase) => [
+      ...new Set(
+        order.items?.map((item) => stores.get(item.productId)).filter(Boolean),
+      ),
+    ].join(', ');
+
   const options =
     section === 'pedidos'
       ? { ...stages, READY: 'Listo para despacho' }
@@ -154,10 +183,11 @@ function Rows({ section, people = [], sales = [], info, }: { section: Section; p
               (o) => matches(
                   '#BO-' + o.id,
                   o.shippingAddress?.recipientName,
+                  sellers(o),
                   o.items?.map((i) => i.productName),
                 ) &&
                 (!status || status === (isReady(o) ? 'READY' : o.status)) &&
-                (!filter || date(o.createdAt) === filter),
+                (!filter || orderDay.format(new Date(o.createdAt)) === filter),
             )
             .map((o) => (
               <tr key={o.id}>
@@ -168,6 +198,7 @@ function Rows({ section, people = [], sales = [], info, }: { section: Section; p
                 <td>
                   {o.shippingAddress?.recipientName ||
                     'Cliente ' + o.customerId}
+                  <small>{sellers(o)}</small>
                 </td>
                 <td>{money(o.total)}</td>
                 <td>
@@ -222,31 +253,48 @@ function Rows({ section, people = [], sales = [], info, }: { section: Section; p
             ))}
           </select>
         </label>
-        <label>
-          {section === 'pedidos' ? 'Fecha de compra' : 'Categoría'}
-          <select
-            value={filter}
-            disabled={info === null}
-            onChange={(e) => setFilter(e.target.value)}
-          >
-            <option value="">
-              {section === 'pedidos'
-                ? 'Todas las fechas'
-                : info === null
-                  ? 'No disponible'
-                  : 'Todas'}
-            </option>
-            {section === 'pedidos'
-              ? [...new Set(sales.map((o) => date(o.createdAt)))].map((d) => (
-                  <option key={d}>{d}</option>
-                ))
-              : info?.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-          </select>
-        </label>
+        {section === 'pedidos' ? (
+          <label>
+            Fecha de compra
+            <span className="adm-date">
+              {!filter && <span>Seleccionar fechas</span>}
+              <input
+                type="date"
+                aria-label="Fecha de compra"
+                value={filter}
+                onChange={(event) => setFilter(event.target.value)}
+                onClick={(event) => event.currentTarget.showPicker?.()}
+              />
+              {filter && (
+                <button
+                  type="button"
+                  aria-label="Limpiar fecha"
+                  onClick={() => setFilter('')}
+                >
+                  ×
+                </button>
+              )}
+            </span>
+          </label>
+        ) : (
+          <label>
+            Categoría
+            <select
+              value={filter}
+              disabled={info === null}
+              onChange={(event) => setFilter(event.target.value)}
+            >
+              <option value="">
+                {info === null ? 'No disponible' : 'Todas'}
+              </option>
+              {info?.categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
       <Table headers={headers[section]}>
         {rows?.length ? (

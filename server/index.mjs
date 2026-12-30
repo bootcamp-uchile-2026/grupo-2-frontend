@@ -705,6 +705,38 @@ async function route(req) {
     return [200, listProducts(url.searchParams)];
   }
 
+  const detail = path.match(/^\/products\/(\d+)(\/green-footprint)?$/);
+  if (req.method === 'GET' && detail) {
+    const product = db.products.find(
+      (item) => item.id === Number(detail[1]) && item.isActive !== false,
+    );
+    if (!product) {
+      throw new HttpError(404, 'Producto no encontrado');
+    }
+
+    if (detail[2]) {
+      return [
+        200,
+        {
+          productId: product.id,
+          sustainabilityAttributes: (product.attributes ?? []).map((name) => ({
+            name,
+          })),
+        },
+      ];
+    }
+
+    return [
+      200,
+      {
+        ...productSummary(product),
+        description: product.description,
+        details: product.details,
+        imageFileIds: product.images?.map((image) => image.fileId) ?? [],
+      },
+    ];
+  }
+
   if (req.method === 'GET' && path === '/categories') {
     return [200, paginate(db.categories, url.searchParams, categorySortFields)];
   }

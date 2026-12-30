@@ -626,46 +626,6 @@ export function ProductEditor() {
           </div>
 
           <div className="producer-row tags-row">
-            <Field
-              field="categoryId"
-              label="Categoría *"
-              errors={errors}
-              className="category-field"
-            >
-              <select
-                id="product-category"
-                className="producer-input"
-                value={values.categoryId}
-                disabled={editing}
-                aria-invalid={!!errors.categoryId || undefined}
-                aria-describedby={
-                  describedBy('categoryId') ??
-                  (editing ? 'product-category-hint' : undefined)
-                }
-                onChange={(event) => set('categoryId', event.target.value)}
-              >
-                <option value="">Selecciona</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-              {categoryError && (
-                <button
-                  className="producer-btn soft"
-                  type="button"
-                  onClick={retryCategories}
-                >
-                  Reintentar carga de categorías
-                </button>
-              )}
-              {editing && (
-                <p className="field-hint" id="product-category-hint">
-                  No se puede cambiar después de crear el producto.
-                </p>
-              )}
-            </Field>
             <div className="producer-field">
               <span className="producer-label" id="product-tags-label">
                 Etiquetas sustentables
@@ -830,14 +790,51 @@ export function ProductEditor() {
                 )}
               </div>
             )}
-            <button
-              type="button"
-              className="option-toggle"
-              disabled
-              title="Disponible próximamente"
-            >
-              SEO y Orden del catálogo <small>Próximamente</small>
-            </button>
+            <details open={!!errors.categoryId || undefined}>
+              <summary className="option-toggle">
+                SEO y Orden del catálogo
+              </summary>
+              <Field
+                field="categoryId"
+                label="Categoría *"
+                errors={errors}
+                className="category-field"
+              >
+                <select
+                  id="product-category"
+                  className="producer-input"
+                  value={values.categoryId}
+                  disabled={editing}
+                  aria-invalid={!!errors.categoryId || undefined}
+                  aria-describedby={
+                    describedBy('categoryId') ??
+                    (editing ? 'product-category-hint' : undefined)
+                  }
+                  onChange={(event) => set('categoryId', event.target.value)}
+                >
+                  <option value="">Selecciona</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+                {categoryError && (
+                  <button
+                    className="producer-btn soft"
+                    type="button"
+                    onClick={retryCategories}
+                  >
+                    Reintentar carga de categorías
+                  </button>
+                )}
+                {editing && (
+                  <p className="field-hint" id="product-category-hint">
+                    No se puede cambiar después de crear el producto.
+                  </p>
+                )}
+              </Field>
+            </details>
           </section>
 
           <p className="required-note">*Campos obligatorios para publicar</p>

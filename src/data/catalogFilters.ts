@@ -1,5 +1,6 @@
 import { categorySlug } from './categories';
-import { products, variantOptions } from './products';
+import type { ProductDetail } from '../api/client';
+import { variantOptions } from './products';
 
 export const sorts = {
   featured: 'Productos destacados',
@@ -42,13 +43,12 @@ function normalize(value: string) {
     .toLowerCase();
 }
 
-export function matchesVariants(name: string, filters: Filters) {
+export function matchesVariants(entry: ProductDetail, filters: Filters) {
 
-  const product = products.find((entry) => entry.name === name);
+  const product = entry.details;
 
   return (
-    (!filters.type ||
-      (product && categorySlug(product.category) === filters.type)) &&
+    (!filters.type || categorySlug(product?.type ?? '') === filters.type) &&
     (!filters.gender ||
       normalize(product?.gender ?? '') === normalize(filters.gender)) &&
     (!filters.size ||
@@ -65,19 +65,20 @@ export function matchesVariants(name: string, filters: Filters) {
   );
 }
 
-export function filterOptions(category: string, type: string) {
+export function filterOptions(products: ProductDetail[], type: string) {
 
   const matching = products.filter(
-    (product) => product.department === category &&
-      (!type || categorySlug(product.category) === type),
+    (p) => !type || categorySlug(p.details?.type ?? '') === type,
   );
 
   function options(key: 'gender' | 'size' | 'color' | 'material') {
 
-    const values = matching.flatMap((product) => variantOptions(product[key]));
-    const unique = new Map(values.map((value) => [normalize(value), value]));
+    const values = matching.flatMap((p) => variantOptions(p.details?.[key] ?? ''),
+    );
 
-    return Array.from(unique.values());
+    return [
+      ...new Map(values.map((value) => [normalize(value), value])).values(),
+    ];
   }
 
   return {
@@ -88,31 +89,15 @@ export function filterOptions(category: string, type: string) {
   };
 }
 
-const typeLabels: Record<string, string> = {
-  alimentacion: 'Alimentación',
-  ceramica: 'Cerámica',
-  cesteria: 'Cestería',
-  lavanderia: 'Lavandería',
-  organizacion: 'Organización',
-  relajacion: 'Relajación',
-};
+export function productTypesFor(products: ProductDetail[]) {
 
-function productTypeLabel(type: string) {
+  const types = new Map<string, string>();
 
-  return (
-    typeLabels[categorySlug(type)] ??
-    type.charAt(0).toUpperCase() + type.slice(1)
-  );
-}
+  for (const { details } of products) {
+    if (details?.type) {
+      types.set(categorySlug(details.type), details.type);
+    }
+  }
 
-export function productTypesFor(category: string) {
-
-  return new Map(
-    products
-      .filter((product) => product.department === category)
-      .map(({ category: type }) => [
-        categorySlug(type),
-        productTypeLabel(type),
-      ]),
-  );
+  return types;
 }

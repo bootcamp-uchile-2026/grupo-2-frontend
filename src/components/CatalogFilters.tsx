@@ -1,3 +1,4 @@
+import type { ProductDetail } from '../api/client';
 import { money } from '../data/products';
 import { sustainabilityGroups } from '../data/hito3';
 import { filterOptions, productTypesFor, sorts } from '../data/catalogFilters';
@@ -18,10 +19,10 @@ const colorIcons: Record<string, string> = {
   blanco: 'white',
 };
 
-export function CatalogFilters({ category, categories, draft, change, selectCategory, apply, clear, }: { category: string; categories: { id: string; name: string }[]; draft: Filters; change: (filters: Filters) => void; selectCategory: (category: string) => void; apply: () => void; clear: () => void; }) {
+export function CatalogFilters({ products, category, categories, draft, change, selectCategory, apply, clear, }: { products: ProductDetail[]; category: string; categories: { id: string; name: string }[]; draft: Filters; change: (filters: Filters) => void; selectCategory: (category: string) => void; apply: () => void; clear: () => void; }) {
 
-  const productTypes = productTypesFor(category);
-  const variants = category ? filterOptions(category, draft.type) : null;
+  const productTypes = productTypesFor(products);
+  const variants = category ? filterOptions(products, draft.type) : null;
 
   function replace(key: keyof Filters, value: Filters[keyof Filters]) {
 
@@ -79,7 +80,7 @@ export function CatalogFilters({ category, categories, draft, change, selectCate
           <span className="catalog-visually-hidden">Tipo de producto</span>
           <select
             value={draft.type}
-            disabled={!category}
+            disabled={!productTypes.size}
             onChange={(event) => change({
                 ...draft,
                 type: event.target.value,

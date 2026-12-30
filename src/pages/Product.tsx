@@ -1,15 +1,28 @@
 import { GreenFootprint } from '../components/GreenFootprint';
-import { findHitoProduct, hitoAsset, sustainabilityGroups } from '../data/hito3';
+import { findHitoProduct, hitoAsset } from '../data/hito3';
 import { ProductImage } from '../components/ProductImage';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams, useParams } from 'react-router-dom';
 import { products, localProductName, money, productAttributes, variantOptions } from '../data/products';
 import { useCart } from '../store/cart';
-import { Featured } from '../components/Featured';
+import { useProductTags } from '../api/useProductTags';
+import { EcoTags } from '../components/EcoTags';
 import { EmptyState } from '../components/EmptyState';
 import { categories, productCategorySlugs } from '../data/categories';
-import { getAllProducts } from '../api/client';
-import type { ApiProduct } from '../api/client';
+import { getProduct } from '../api/client';
+import type { ProductDetail } from '../api/client';
+
+const swatches: Record<string, string> = {
+  negro: '#100c0b',
+  blanco: '#fff',
+  verde: '#285f40',
+  rojo: '#ab3328',
+  azul: '#355771',
+  natural: '#f3efea',
+  gris: '#999',
+  amarillo: '#e6b14f',
+  rosa: '#efb6bf',
+};
 
 export function Product() {
 
@@ -32,25 +45,24 @@ export function Product() {
 
 function CatalogProductView({ id, name, category, }: { id: number; name: string; category?: string; }) {
 
-  const [product, setProduct] = useState<ApiProduct | null>();
+  const [product, setProduct] = useState<ProductDetail | null>();
   const [error, setError] = useState('');
 
   useEffect(() => {
 
     const controller = new AbortController();
 
-    getAllProducts({ search: name }, controller.signal)
-      .then((products) => {
+    getProduct(id, controller.signal)
+      .then((entry) => {
 
         if (controller.signal.aborted) {
           return;
         }
 
         setProduct(
-          products.find(
-            (entry) => entry.id === id &&
-              productCategorySlugs[entry.categoryId] === category,
-          ) ?? null,
+          entry.id === id && productCategorySlugs[entry.categoryId] === category
+            ? entry
+            : null,
         );
       })
       .catch((cause) => {
@@ -91,7 +103,7 @@ function CatalogProductView({ id, name, category, }: { id: number; name: string;
   return <ProductView remote={product} />;
 }
 
-function ProductView({ remote }: { remote?: ApiProduct }) {
+function ProductView({ remote }: { remote?: ProductDetail }) {
 
   const [params] = useSearchParams(),
     navigate = useNavigate();
@@ -103,9 +115,14 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
   const selectedCategory = categories.find((item) => item.id === category);
   const name = remote?.name ?? (params.get('name') || 'Polera Aurora');
   const localName = localProductName(name);
-  const product = products.find((p) => p.name === localName);
-  const details = findHitoProduct(localName);
-  const productTags = productAttributes(localName, remote?.attributes);
+  const product = remote
+    ? undefined
+    : products.find((p) => p.name === localName);
+  const details = remote ? undefined : findHitoProduct(localName);
+  const productTags = useProductTags(
+    remote?.id,
+    remote ? remote.attributes : productAttributes(localName),
+  );
   const montana = details?.image === 'montana';
   const available = remote?.available ?? details?.available ?? true;
   const rating = remote ? remote.rating : (details?.rating ?? 4.5);
@@ -113,11 +130,22 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
   const gallery = montana
     ? [1, 2, 3, 4].map((index) => hitoAsset(`montana-${index}.png`))
     : [];
+  const images = [
+    ...new Set(
+      [remote?.primaryImageFileId, ...(remote?.imageFileIds ?? [])].filter(
+        (id): id is string => !!id,
+      ),
+    ),
+  ];
   const [photo, setPhoto] = useState<string>();
 
   const isClothing = category === 'ropa-y-accesorios';
-  const colors = variantOptions(product?.color || 'Natural');
-  const sizes = variantOptions(product?.size || 'Única');
+  const colors = variantOptions(
+    remote?.details?.color || product?.color || 'Natural',
+  );
+  const sizes = variantOptions(
+    remote?.details?.size || product?.size || 'Única',
+  );
   const price =
     remote?.finalPrice ??
     product?.price ??
@@ -190,7 +218,7 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
   return (
     <>
       <title>{name + ' | Buen Origen'}</title>
-      <div className="breadcrumbs">
+      <div className="breadcrumbs product-path">
         <Link to="/">Home</Link> ›{' '}
         <Link to={`/productos/${category}`}>{selectedCategory?.name}</Link> ›{' '}
         <strong>{name}</strong>
@@ -199,6 +227,19 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
         <section className="product-main">
           <div className="gallery">
             <div className="thumbs">
+              {images.length > 0 &&
+                images.map((id, i) => (
+                  <button
+                    key={id}
+                    className="thumb"
+                    type="button"
+                    aria-label={`Ver foto ${i + 1} de ${name}`}
+                    aria-pressed={(photo ?? images[0]) === id}
+                    onClick={() => setPhoto(id)}
+                  >
+                    <ProductImage name={name} fileId={id} />
+                  </button>
+                ))}
               {montana &&
                 [hitoAsset('montana.png'), ...gallery].map((image, i) => (
                   <button
@@ -215,10 +256,10 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
             </div>
             <ProductImage
               key={photo ?? name}
-              source={photo}
+              source={remote ? undefined : photo}
               category={remote ? category : undefined}
               productId={remote?.id}
-              fileId={remote?.primaryImageFileId}
+              fileId={photo ?? images[0]}
               name={name}
               className={montana ? 'main-image hito-montana' : 'main-image'}
               priority
@@ -228,78 +269,57 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
             <h1 className="product-name">{name}</h1>
             <div className="price">
               {money(price)}{' '}
+              {remote && remote.price > price && (
+                <del className="product-original-price">
+                  {money(remote.price)}
+                </del>
+              )}
               {!!discount && (
                 <span className="card-discount">−{discount}%</span>
               )}
             </div>
-            {remote && remote.price > price && (
-              <del className="product-original-price">
-                {money(remote.price)}
-              </del>
-            )}
-            <p className="product-description">
-              {product?.description ||
-                (remote
-                  ? remote.producerName
-                  : 'Bolsa reutilizable para acompañar tus compras cotidianas.')}
-            </p>
-            {productTags.length > 0 && (
-              <dl
-                className="hito-attribute-groups"
-                aria-label="Atributos sustentables"
-              >
-                {Object.entries(sustainabilityGroups).map(
-                  ([group, attributes]) => {
+            <EcoTags tags={productTags} />
+            <div className="product-options">
+              {(isClothing || sizes.length > 1) && (
+                <div
+                  role="group"
+                  aria-label={isClothing ? 'Talla' : 'Presentación'}
+                >
+                  {sizes.map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      aria-pressed={size === v}
+                      onClick={() => setSize(v)}
+                    >
+                      {v}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {colors.length > 1 && (
+                <div role="group" aria-label={isClothing ? 'Color' : 'Acabado'}>
+                  {colors.map((v) => {
 
-                    const included = attributes.filter((attribute) => productTags.includes(attribute),
-                    );
-
-                    if (!included.length) {
-                      return null;
-                    }
+                    const tone = swatches[v.toLowerCase()];
 
                     return (
-                      <div key={group}>
-                        <dt>{group}</dt>
-                        <dd>
-                          <ul className="hito-attributes">
-                            {included.map((attribute) => (
-                              <li key={attribute}>{attribute}</li>
-                            ))}
-                          </ul>
-                        </dd>
-                      </div>
+                      <button
+                        key={v}
+                        type="button"
+                        aria-label={v}
+                        title={v}
+                        aria-pressed={color === v}
+                        onClick={() => setColor(v)}
+                        className={tone ? 'swatch' : ''}
+                        style={{ backgroundColor: tone }}
+                      >
+                        {!tone && v}
+                      </button>
                     );
-                  },
-                )}
-              </dl>
-            )}
-            <div className="product-options">
-              <label>
-                <span>{isClothing ? 'COLOR' : 'ACABADO'}</span>
-                <select
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                >
-                  <option value="">Selecciona una opción</option>
-                  {colors.map((v) => (
-                    <option key={v} value={v}>
-                      {isClothing && v.length <= 2
-                        ? v.toUpperCase()
-                        : v[0].toUpperCase() + v.slice(1)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span>{isClothing ? 'TALLA' : 'PRESENTACIÓN'}</span>
-                <select value={size} onChange={(e) => setSize(e.target.value)}>
-                  <option value="">Selecciona una opción</option>
-                  {sizes.map((v) => (
-                    <option key={v}>{v}</option>
-                  ))}
-                </select>
-              </label>
+                  })}
+                </div>
+              )}
             </div>
             <div className="quantity">
               <button
@@ -316,7 +336,7 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
                 +
               </button>
             </div>
-            <br />
+
             <GreenFootprint
               items={[
                 {
@@ -350,11 +370,21 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
               disabled={!available}
               onClick={submit}
             >
-              {!available
-                ? 'Producto no disponible'
-                : item
-                  ? 'Actualizar carrito'
-                  : 'Agregar a carrito'}
+              {!available ? (
+                'Producto no disponible'
+              ) : item ? (
+                'Actualizar carrito'
+              ) : (
+                <>
+                  Añadir a carrito{' '}
+                  <img
+                    src="/img/final-figma/cart.svg"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
+                </>
+              )}
             </button>
           </div>
         </section>
@@ -369,6 +399,7 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
               'valoraciones',
             ].map((t) => (
               <button
+                aria-pressed={tab === t}
                 key={t}
                 className={`tab${tab === t ? ' active' : ''}`}
                 onClick={() => setTab(t)}
@@ -392,19 +423,22 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
             )}
           </div>
           <div className="tab-panel" hidden={tab !== 'materiales'}>
-            <h2>Materiales conscientes</h2>
+            <h2>Materiales con propósito</h2>
             <p>
               {product
                 ? `Material principal: ${product.material}. Presentación: ${product.size}.`
                 : remote
-                  ? 'Información de materiales no disponible.'
+                  ? remote.details?.material ||
+                    'Información de materiales no disponible.'
                   : 'Diseño pensado para reutilizar.'}
             </p>
           </div>
           <div className="tab-panel" hidden={tab !== 'elaboracion'}>
             <h2>Elaboración</h2>
+            {product?.description && <p>{product.description}</p>}
             <p>
-              {product?.production ||
+              {remote?.description ||
+                product?.production ||
                 (remote
                   ? 'Información de elaboración no disponible.'
                   : 'Producto reutilizable para el uso cotidiano.')}
@@ -446,10 +480,6 @@ function ProductView({ remote }: { remote?: ApiProduct }) {
               </div>
             </div>
           </div>
-        </section>
-        <section className="section related">
-          <h2 className="section-title">Productos relacionados</h2>
-          <Featured department={category} exclude={name} />
         </section>
       </main>
     </>

@@ -411,3 +411,34 @@
     justify-content: start;
   }
 }
+.adm-date {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  background: #af5830;
+  color: white;
+}
+.adm-date > span {
+  position: absolute;
+  left: 16px;
+  pointer-events: none;
+}
+.adm-main .adm-date input {
+  cursor: pointer;
+  background: transparent;
+  color: white;
+  border: 0;
+  color-scheme: dark;
+  min-width: 0;
+}
+.adm-date > span + input::-webkit-datetime-edit {
+  opacity: 0;
+}
+.adm-date button {
+  padding: 8px;
+  background: none;
+  border: 0;
+  color: white;
+  cursor: pointer;
+}

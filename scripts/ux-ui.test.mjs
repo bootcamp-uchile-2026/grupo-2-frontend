@@ -514,10 +514,11 @@ test('La tarjeta del catálogo enlaza a la ficha con variantes y muestra la foto
     productUrl(product),
     '/productos/:category/producto',
   );
-  assert.match(detail, /TALLA/);
-  assert.match(detail, /COLOR/);
-  assert.match(detail, /<select/);
-  assert.match(detail, /Agregar a carrito/i);
+  assert.match(detail, /role="group" aria-label="Talla"/);
+  assert.doesNotMatch(detail, /aria-label="Color"|<select/);
+  assert.match(detail, /Añadir a carrito/i);
+  assert.match(card, /Añadir a carrito/);
+  assert.doesNotMatch(card, /quick-add/);
   const withoutAttributes = render(CatalogProductCard, '/', '*', {
     product: { ...apiProduct, attributes: [] },
   });
@@ -1033,7 +1034,7 @@ test('Nuevo Producto muestra el formulario, las imágenes y las acciones del dis
   );
 });
 
-const { ProductList } = await server.ssrLoadModule(
+const { ProductList, InventoryFilters } = await server.ssrLoadModule(
   '/src/pages/producer/ProductList.tsx',
 );
 test('Mis productos espera al inventario antes de indicar que está vacío', () => {
@@ -1141,6 +1142,8 @@ test('Las secciones secundarias del portal no ofrecen crear productos', () => {
       ),
     );
     assert.ok(html.includes(title));
+    assert.match(html, /Esta sección del portal estará disponible pronto/);
+    assert.doesNotMatch(html, /<form|<button|<table/);
     assert.doesNotMatch(html, /Nuevo Producto|productos\/nuevo/i);
   }
 });
@@ -1215,4 +1218,44 @@ test('Perfil, estadísticas y preparación utilizan el identificador del product
     ['GET', '/producers/4/orders/2', undefined],
     ['PATCH', '/producers/4/orders/2/items/7/prepare', undefined],
   ]);
+});
+
+test('Mis productos solo ofrece búsqueda por nombre o código y Estado', () => {
+  const html = renderToString(
+    createElement(InventoryFilters, {
+      query: '',
+      status: '',
+      setQuery: () => {},
+      setStatusFilter: () => {},
+    }),
+  );
+  assert.match(html, /Buscar por nombre o código/);
+  assert.match(html, /id="inventory-status-value">Estado/);
+  assert.doesNotMatch(html, /Categoría|categoryId/);
+});
+
+test('Las variantes provienen de la ficha aunque dos productos tengan el mismo nombre', async () => {
+  const { filterOptions, matchesVariants, defaultFilters } =
+    await server.ssrLoadModule('/src/data/catalogFilters.ts');
+  const entries = ['Rojo', 'Verde'].map((color, id) => ({
+    id,
+    name: 'Polera Trip',
+    details: { color, size: 'XS, M' },
+  }));
+  assert.deepEqual(filterOptions(entries, '').colors, ['Rojo', 'Verde']);
+  const filter = { ...defaultFilters, colors: ['verde'], size: 'M' };
+  assert.deepEqual(
+    entries.filter((entry) => matchesVariants(entry, filter)),
+    [entries[1]],
+  );
+});
+
+test('Las etiquetas conservan los nombres de backend y los tonos de cada grupo', async () => {
+  const { EcoTags } = await server.ssrLoadModule('/src/components/EcoTags.tsx');
+  const html = renderToString(
+    createElement(EcoTags, { tags: ['Envase reciclable', 'Comercio justo'] }),
+  );
+  assert.match(html, /class="composition".*Envase reciclable/);
+  assert.match(html, /class="ethical".*Comercio justo/);
+  assert.equal(renderToString(createElement(EcoTags, { tags: [] })), '');
 });

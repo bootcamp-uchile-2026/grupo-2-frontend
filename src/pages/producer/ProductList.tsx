@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { ProductImage } from '../../components/ProductImage';
 import { getInventory, getManagedProduct, getFileUrl, updateProduct } from '../../api/producer';
-import { useCategories } from '../../components/producer/useCategories';
 import { tagNames } from '../../data/sustainabilityTags';
 import { Modal } from '../../components/Modal';
 import { Icon } from '../../components/producer/Icon';
@@ -20,13 +19,7 @@ type ProducerProductStatus = 'published' | 'draft';
 
 type ProducerProductEntry = Pick<
   InventoryItem,
-  | 'id'
-  | 'name'
-  | 'categoryId'
-  | 'stock'
-  | 'finalPrice'
-  | 'primaryImageFileId'
-  | 'co2Avoided'
+  'id' | 'name' | 'stock' | 'finalPrice' | 'primaryImageFileId' | 'co2Avoided'
 > & {
   status: ProducerProductStatus;
   description: string;
@@ -123,11 +116,9 @@ function Inventory({ producerId }: { producerId: number }) {
   }, [producerId, attempt]);
 
   const location = useLocation();
-  const { categories, categoryError, retryCategories } = useCategories();
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
   const [status, setStatusFilter] = useState<ProducerProductStatus | ''>('');
-  const [categoryId, setCategoryId] = useState('');
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<number | null>(null);
@@ -181,8 +172,7 @@ function Inventory({ producerId }: { producerId: number }) {
     (product) => (!search ||
         product.name.toLowerCase().includes(search) ||
         String(product.id) === search.replace(/^id\s*/, '')) &&
-      (!status || product.status === status) &&
-      (!categoryId || product.categoryId === Number(categoryId)),
+      (!status || product.status === status),
   );
 
   async function openDialog( mode: Dialog['mode'], product: ProducerProductEntry, ) {
@@ -254,12 +244,9 @@ function Inventory({ producerId }: { producerId: number }) {
     }
   }
 
-  // El diseño usa «Mis productos» en el estado vacío y «Mis Productos» en el listado.
   const heading = (
     <header className="product-list-heading">
-      <h1 className="producer-title">
-        {products.length ? 'Mis Productos' : 'Mis productos'}
-      </h1>
+      <h1 className="producer-title">Mis productos</h1>
       <p className="producer-subtitle">
         administra tu catálogo y mantén tu información al día
       </p>
@@ -280,7 +267,7 @@ function Inventory({ producerId }: { producerId: number }) {
             className="producer-btn primary"
             to="/productores/productos/nuevo"
           >
-            Crear un producto <Icon name="plus" />
+            Crear un producto <img src="/img/producer-list/Add.svg" alt="" />
           </Link>
         </div>
         <Toast toast={toast} onClose={closeToast} />
@@ -295,64 +282,17 @@ function Inventory({ producerId }: { producerId: number }) {
           className="producer-btn primary"
           to="/productores/productos/nuevo"
         >
-          Nuevo Producto <Icon name="plus" />
+          Nuevo Producto <img src="/img/producer-list/Add.svg" alt="" />
         </Link>
       </div>
       {heading}
 
-      <div className="product-list-filters" role="search">
-        <label className="producer-field search">
-          <span className="producer-label">Buscar productos</span>
-          <input
-            className="producer-input"
-            type="search"
-            placeholder="Buscar por nombre o código"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <label className="producer-field">
-          <span className="producer-label">Estado</span>
-          <select
-            className="producer-input"
-            value={status}
-            onChange={(event) => setStatusFilter(event.target.value as ProducerProductStatus | '')
-            }
-          >
-            <option value="">Todos</option>
-            {Object.entries(statusLabel).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="producer-field">
-          <span className="producer-label">Categoría</span>
-          <select
-            className="producer-input"
-            value={categoryId}
-            onChange={(event) => setCategoryId(event.target.value)}
-          >
-            <option value="">Todas</option>
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-          {categoryError && (
-            <button
-              className="producer-btn soft"
-              type="button"
-              onClick={retryCategories}
-            >
-              Reintentar carga de categorías
-            </button>
-          )}
-        </label>
-      </div>
-
+      <InventoryFilters
+        query={query}
+        setQuery={setQuery}
+        status={status}
+        setStatusFilter={setStatusFilter}
+      />
       <table className="product-table">
         <thead>
           <tr>
@@ -400,7 +340,7 @@ function Inventory({ producerId }: { producerId: number }) {
                     to={`/productores/productos/${product.id}/editar`}
                     aria-label={`Editar ${product.name}`}
                   >
-                    Editar <Icon name="pencil" size={14} />
+                    Editar <img src="/img/producer-list/Edit.svg" alt="" />
                   </Link>
                   <button
                     type="button"
@@ -409,7 +349,7 @@ function Inventory({ producerId }: { producerId: number }) {
                     aria-label={`Publicar ${product.name}`}
                     onClick={() => openDialog('publish', product)}
                   >
-                    Publicar <Icon name="upload" size={14} />
+                    Publicar <img src="/img/producer-list/Export.svg" alt="" />
                   </button>
                   <MoreMenu
                     product={product}
@@ -508,7 +448,7 @@ function MoreMenu({ product, open, onToggle, onClose, onSelect, }: { product: Pr
         aria-label={`Más acciones para ${product.name}`}
         onClick={onToggle}
       >
-        Más <Icon name="eye" size={14} />
+        Más <img src="/img/producer-list/Eye.svg" alt="" />
       </button>
       {open && (
         <div className="more-menu-list">
@@ -522,6 +462,123 @@ function MoreMenu({ product, open, onToggle, onClose, onSelect, }: { product: Pr
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+function StatusFilter({ value, onChange, }: { value: ProducerProductStatus | ''; onChange: (status: ProducerProductStatus | '') => void; }) {
+
+  const wrapper = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+
+    if (!open) {
+      return;
+    }
+
+    function outside(event: PointerEvent) {
+
+      if (!wrapper.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+
+    document.addEventListener('pointerdown', outside);
+
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+
+  function select(status: ProducerProductStatus | '') {
+
+    onChange(status);
+
+    setOpen(false);
+
+    trigger.current?.focus();
+  }
+
+  return (
+    <div
+      className="producer-field inventory-status"
+      ref={wrapper}
+      onBlur={(event) => {
+
+        if (!event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
+      }}
+      onKeyDown={(event) => {
+
+        if (event.key === 'Escape') {
+          setOpen(false);
+
+          trigger.current?.focus();
+        }
+      }}
+    >
+      <span className="producer-label" id="inventory-status-label">
+        Estado
+      </span>
+      <button
+        type="button"
+        className="producer-input"
+        aria-labelledby="inventory-status-label inventory-status-value"
+        aria-expanded={open}
+        ref={trigger}
+        onClick={() => setOpen(!open)}
+      >
+        <span id="inventory-status-value">
+          {value ? statusLabel[value] : 'Estado'}
+        </span>
+        <img src="/img/producer-list/CaretDown.svg" alt="" />
+      </button>
+      {open && (
+        <div className="inventory-options">
+          {value && (
+            <button type="button" onClick={() => select('')}>
+              Todos
+            </button>
+          )}
+          {(['published', 'draft'] as const).map((key) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={value === key}
+              onClick={() => select(key)}
+            >
+              {statusLabel[key]}
+            </button>
+          ))}
+          <button
+            type="button"
+            disabled
+            title="El servidor aún no admite productos archivados"
+          >
+            Archivado
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function InventoryFilters({ query, setQuery, status, setStatusFilter, }: { query: string; setQuery: (query: string) => void; status: ProducerProductStatus | ''; setStatusFilter: (status: ProducerProductStatus | '') => void; }) {
+
+  return (
+    <div className="product-list-filters" role="search">
+      <label className="producer-field search">
+        <span className="producer-label">Buscar productos</span>
+        <input
+          className="producer-input"
+          type="search"
+          placeholder="Buscar por nombre o código"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </label>
+      <StatusFilter value={status} onChange={setStatusFilter} />
     </div>
   );
 }

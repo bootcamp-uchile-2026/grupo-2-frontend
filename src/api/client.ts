@@ -48,6 +48,28 @@ export type ApiProduct = {
   primaryImageFileId: string | null;
 };
 
+export type ProductDetail = ApiProduct & {
+  details?: {
+    gender?: string | null;
+    type?: string | null;
+    size?: string | null;
+    color?: string | null;
+    material?: string | null;
+  } | null;
+  description?: string;
+  imageFileIds?: string[];
+};
+
+/** GET /products/{id} devuelve las variantes y las fotos que omite el listado. */
+export function getProduct(id: number, signal?: AbortSignal) {
+
+  return request<ProductDetail>(
+    '/products/' + id,
+    { signal },
+    PRODUCTS_API_URL,
+  );
+}
+
 // CategoryDto
 export type ApiCategory = {
   id: number;
