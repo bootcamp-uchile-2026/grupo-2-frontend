@@ -87,15 +87,15 @@
 }
 
 .access-content .account-form input[aria-invalid='true'] {
-  border-color: #eb837b;
+  border-color: #c4382f;
 }
 
 .access-content input[aria-invalid='true']::placeholder {
-  color: #e37c73;
+  color: #c4382f;
 }
 
 .access-content .access-error {
-  color: #c82519;
+  color: #c4382f;
   font:
     600 12px/16px Poppins,
     sans-serif;
@@ -221,6 +221,11 @@
 }
 
 .access-content .auth-switch {
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   margin: 0;
 }
 
@@ -283,7 +288,7 @@
   margin-top: 8px;
   background: white;
   border: 1px solid #dedede;
-  color: #555;
+  color: #757575;
   box-shadow: 0 1px 2px #00000014;
   font-weight: 500;
 }
@@ -309,6 +314,9 @@
   row-gap: 24px;
 }
 .access-content .access-login .auth-recovery-link {
+  min-width: 219px;
+  padding-inline: 16px;
+  gap: 8px;
   margin-top: 0;
 }
 .access-content .access-login .btn {
@@ -322,12 +330,40 @@
 }
 .access-content .access-google {
   gap: 20px;
-  color: #555;
+  color: #757575;
   font:
-    500 14px/20px Arial,
+    500 14px/20px Roboto,
     sans-serif;
 }
 .access-content .access-google img {
   width: 16px;
   height: 16px;
+}
+.access-content .account-form label {
+  font-weight: 400;
+}
+.access-content :is(.text-link, .access-error) {
+  letter-spacing: 0.01em;
+}
+.access-content .account-form input::placeholder {
+  font:
+    600 12px/16px Poppins,
+    sans-serif;
+  letter-spacing: 0.01em;
+}
+.access-content .btn {
+  letter-spacing: 0.005em;
+}
+.access-content .auth-switch {
+  font:
+    500 14px/20px Poppins,
+    sans-serif;
+  color: #0c0b0b;
+}
+.access-content .account-form .auth-privacy {
+  font:
+    400 12px/16px Poppins,
+    sans-serif;
+  letter-spacing: 0.01em;
+  color: #000;
 }

@@ -334,7 +334,7 @@ export function Checkout() {
                           productId={item.productId}
                           fileId={item.fileId}
                           source={
-                            item.name === 'Polerón Montana'
+                            !item.productId && item.name === 'Polerón Montana'
                               ? hitoAsset('montana-cart.png')
                               : undefined
                           }
@@ -342,9 +342,12 @@ export function Checkout() {
                         <div>
                           <h3>{item.name}</h3>
                           <p>
-                            {item.qty} unidad(es) · {productLabels(item).size}:{' '}
-                            {item.size} · {productLabels(item).color}:{' '}
-                            {item.color}
+                            {item.size !== 'Única' && (
+                              <>
+                                {productLabels(item).size} {item.size} ·{' '}
+                              </>
+                            )}
+                            {item.qty} {item.qty === 1 ? 'Unidad' : 'Unidades'}
                           </p>
                           <strong>{money(item.price * item.qty)}</strong>
                         </div>

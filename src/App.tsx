@@ -15,6 +15,7 @@ import { EmptyState } from './components/EmptyState';
 import './index.css';
 import './components/Header/Navigation.css';
 import './design.css';
+import '@fontsource/roboto/latin-500.css';
 import '@fontsource/poppins/latin-400.css';
 import '@fontsource/poppins/latin-500.css';
 import '@fontsource/poppins/latin-600.css';

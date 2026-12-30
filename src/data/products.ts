@@ -872,7 +872,8 @@ export const quickSelection = (p: Product) => ({
   color: variantOptions(p.color)[0],
 });
 
-export const productLabels = (item: { name: string }) => products.find((product) => product.name === item.name)?.department ===
+export const productLabels = (item: { name: string; category?: string }) => (item.category ??
+    products.find((product) => product.name === item.name)?.department) ===
   'ropa-y-accesorios'
     ? { size: 'Talla', color: 'Color' }
     : { size: 'Presentación', color: 'Acabado' };

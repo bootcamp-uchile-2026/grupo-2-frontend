@@ -1,24 +1,24 @@
 .adm {
-  --p-green: #1d3829;
-  --p-sage: #5b7062;
+  --p-green: #1e3728;
+  --p-sage: #5a7163;
   --p-blush: #fbf3ef;
-  --ink: #23432e;
+  --ink: #23412f;
   --panel: #edeee6;
-  --line: #909969;
+  --line: #8f9763;
 }
 .adm .producer-sidebar {
   flex-basis: 280px;
   min-width: 0;
-  color: #110f0e;
+  color: #0c0b0b;
 }
 .adm .producer-sidebar nav a {
   font-size: 14px;
-  line-height: 18px;
+  line-height: 20px;
   transition: background 0.16s;
 }
 .adm .producer-sidebar h2 {
   font-size: 28px;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.005em;
 }
 .adm .producer-help {
   background: #f7f6f2;
@@ -32,7 +32,7 @@
 .adm-main {
   flex: 1;
   min-width: 0;
-  padding: 80px clamp(24px, 6.65vw, 96px);
+  padding: 80px clamp(24px, 6.666667vw, 96px);
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -41,9 +41,9 @@
 }
 .adm-main :is(h1, h2, h3) {
   color: var(--ink);
-  font: 700 40px/1.2 var(--p-display);
+  font: 600 40px/1.2 var(--p-display);
   margin: 0;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 .adm-main h2 {
   margin: 40px 0 28px;
@@ -92,7 +92,7 @@
   white-space: nowrap;
 }
 .adm-main .adm-secondary {
-  background: #dbdecb;
+  background: #dbdecd;
   border-color: var(--p-olive);
   box-shadow: 0 2px 4px #0001;
 }
@@ -130,7 +130,7 @@
 }
 .adm-main article {
   padding: 28px 48px 16px;
-  border: 1px solid #b8aa9d;
+  border: 1px solid #b1a89b;
   border-radius: 8px;
   background: var(--panel);
 }
@@ -140,14 +140,15 @@
 }
 .adm-cards h3 {
   font-size: 24px;
-  line-height: 36px;
+  line-height: 32px;
+  letter-spacing: 0;
   font-weight: 500;
   margin: 0;
 }
 .adm-cards p {
   font-size: 14px;
   line-height: 22px;
-  margin: 12px 0;
+  margin: 8px 0 12px;
 }
 .adm-cards .adm-primary {
   align-self: end;
@@ -159,10 +160,11 @@
 }
 .adm-counts {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 32px 0 10px;
+  margin: 31px 0 10px;
 }
 .adm-counts article {
-  padding: 24px 24px;
+  padding: 24px 28px;
+  line-height: 24px;
   min-height: 168px;
   font-size: 18px;
   font-weight: 600;
@@ -170,8 +172,8 @@
 }
 .adm-counts strong {
   display: block;
-  font: 700 40px/48px var(--p-display);
-  margin-top: 16px;
+  font: 600 40px/48px var(--p-display);
+  margin: 10px 0 5px;
 }
 .adm-counts span {
   font-weight: 400;
@@ -195,7 +197,7 @@
   border-radius: 8px;
   background: white;
   border: 1px solid var(--line);
-  color: #110f0e;
+  color: #0c0b0b;
   font:
     500 16px Poppins,
     sans-serif;
@@ -212,9 +214,10 @@
     sans-serif;
 }
 .adm-filters {
-  grid-template-columns: 1.38fr 1fr 1fr;
+  grid-template-columns: 383fr 279fr 240fr;
   gap: 12px;
-  margin: 46px 0;
+  margin: 32px 0;
+  padding: 14px 21px;
 }
 .adm-scroll {
   overflow: auto;
@@ -223,7 +226,7 @@
   width: 100%;
   border-spacing: 0;
   text-align: left;
-  color: #110f0e;
+  color: #0c0b0b;
   min-width: 690px;
 }
 .adm-main th {
@@ -282,7 +285,7 @@
 }
 .adm-main .badge.pending {
   background: #edc076;
-  color: #110f0e;
+  color: #0c0b0b;
 }
 .adm-actions {
   display: flex;
@@ -301,7 +304,7 @@
   border-radius: 12px;
   background: white;
   padding: 28px;
-  color: #110f0e;
+  color: #0c0b0b;
   font-size: 24px;
   font-weight: 500;
   min-width: 0;
@@ -341,7 +344,7 @@
   padding: 0;
   margin: 32px 0;
   list-style: none;
-  background: linear-gradient(#dbdecb, #dbdecb) center 15px/80% 2px no-repeat;
+  background: linear-gradient(#dbdecd, #dbdecd) center 15px/80% 2px no-repeat;
 }
 .adm-progress li {
   flex: 1;
@@ -441,4 +444,75 @@
   border: 0;
   color: white;
   cursor: pointer;
+}
+.adm-cards article {
+  min-height: 209px;
+}
+.adm-main .adm-date {
+  margin-top: 4px;
+}
+.adm-main .adm-date input {
+  margin: 0;
+}
+@media (max-width: 820px) {
+  .adm-filters {
+    padding: 0;
+  }
+}
+.adm-main table th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.adm-main .adm-filters:has(.adm-date) + .adm-scroll th:first-child {
+  width: 19%;
+  padding-left: 24px;
+}
+.adm-main .adm-filters:has(.adm-date) + .adm-scroll th:nth-child(2) {
+  width: 25%;
+}
+.adm-sub,
+.adm-main :is(.adm-primary, .adm-date) {
+  letter-spacing: 0.005em;
+}
+.adm-counts span {
+  line-height: 28px;
+}
+.adm-counts strong {
+  letter-spacing: -0.01em;
+}
+.adm-main .adm-filters label:not(:first-child) {
+  color: #0c0b0b;
+  font:
+    500 16px/24px Poppins,
+    sans-serif;
+}
+.adm-main .adm-date {
+  font-weight: 600;
+}
+.adm-main .adm-filters input::placeholder,
+.producer-portal .product-list-filters input::placeholder {
+  font:
+    600 12px/16px Poppins,
+    sans-serif;
+  letter-spacing: 0.01em;
+  color: #7a8054;
+  opacity: 1;
+}
+.adm-main th {
+  color: #faf8f5;
+  line-height: 28px;
+}
+.adm-main td {
+  line-height: 24px;
+}
+.adm-main td small {
+  line-height: 16px;
+  letter-spacing: 0.01em;
+}
+.adm-main td:first-child small {
+  color: #6b6358;
+}
+.adm-main td .adm-secondary {
+  line-height: 16px;
+  letter-spacing: 0.01em;
 }

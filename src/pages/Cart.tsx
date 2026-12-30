@@ -117,15 +117,6 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
                             ?.description}
                       </p>
                       <CartOptions index={i} />
-                      {p.category && (
-                        <Link
-                          className="text-link"
-                          aria-label={`Editar variantes de ${p.name}`}
-                          to={`/productos/${p.category}/producto?name=${encodeURIComponent(p.name)}${p.productId ? '&id=' + p.productId : ''}&edit=${i}`}
-                        >
-                          <img src="/img/final-figma/edit.svg" alt="" />
-                        </Link>
-                      )}
                       <CartTags item={p} />
                       <p className="final-line-impact">
                         {cartFootprint([p]).co2 !== null &&
@@ -138,16 +129,6 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
                           <del>{money(p.originalPrice * p.qty)}</del>
                         ) : null}
                       </p>
-                      <div className="cart-item-actions">
-                        <button
-                          type="button"
-                          className="favorite-toggle"
-                          aria-label="Guardar para después"
-                          onClick={() => save(i)}
-                        >
-                          <img src={hitoAsset('heart.svg')} alt="" />
-                        </button>
-                      </div>
                     </div>
                     <div className="quantity">
                       <button
@@ -172,22 +153,39 @@ export function Cart({ openAuth }: { openAuth: () => void }) {
                         +
                       </button>
                     </div>
-                    <strong className="line-total">
-                      {money(p.price * p.qty)}
-                    </strong>
-                    <button
-                      className="remove"
-                      aria-label={`Eliminar ${p.name}`}
-                      onClick={() => {
+                    <div className="cart-item-actions">
+                      {' '}
+                      <button
+                        type="button"
+                        className="favorite-toggle"
+                        aria-label="Guardar para después"
+                        onClick={() => save(i)}
+                      >
+                        <img src={hitoAsset('heart.svg')} alt="" />
+                      </button>
+                      {p.category && (
+                        <Link
+                          className="text-link"
+                          aria-label={`Editar variantes de ${p.name}`}
+                          to={`/productos/${p.category}/producto?name=${encodeURIComponent(p.name)}${p.productId ? '&id=' + p.productId : ''}&edit=${i}`}
+                        >
+                          <img src="/img/final-figma/edit.svg" alt="" />
+                        </Link>
+                      )}
+                      <button
+                        className="remove"
+                        aria-label={`Eliminar ${p.name}`}
+                        onClick={() => {
 
-                        setCart((current) => current.filter((_, index) => index !== i),
-                        );
+                          setCart((current) => current.filter((_, index) => index !== i),
+                          );
 
-                        notify(`${p.name} se eliminó del carrito`);
-                      }}
-                    >
-                      <img src="/img/final-figma/trash.svg" alt="" />
-                    </button>
+                          notify(`${p.name} se eliminó del carrito`);
+                        }}
+                      >
+                        <img src="/img/final-figma/trash.svg" alt="" />
+                      </button>
+                    </div>
                   </article>
                 ))}
               </div>

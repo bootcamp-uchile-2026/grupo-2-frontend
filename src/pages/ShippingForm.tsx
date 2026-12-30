@@ -172,7 +172,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             />
             {fieldError('lastName')}
           </label>
-          <label className="wide">
+          <label>
             <span className="checkout-field-label">Correo electrónico</span>
             <input
               name="email"
@@ -198,7 +198,7 @@ export function ShippingForm({ confirm, noNumber, setNoNumber, }: { confirm: (ev
             {fieldError('rut')}
           </label>
           <label>
-            <span className="checkout-field-label">Teléfono</span>
+            <span className="checkout-field-label">Teléfono de contacto</span>
             <input
               name="phone"
               aria-invalid={Boolean(errors.phone)}

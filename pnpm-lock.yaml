@@ -10,6 +10,9 @@ importers:
       '@fontsource/poppins':
         specifier: ^5.3.0
         version: 5.3.0
+      '@fontsource/roboto':
+        specifier: ^5.3.1
+        version: 5.3.1
       json-server:
         specifier: 1.0.0-beta.15
         version: 1.0.0-beta.15
@@ -77,6 +80,12 @@ packages:
     resolution:
       {
         integrity: sha512-cms1nM7U6SN8epIV1WMVOV8VsA645aSm3wHfzIQnkk188U341ThbJGSl2Sv54V29gnDbT2arMPfLzvVIIVCceQ==,
+      }
+
+  '@fontsource/roboto@5.3.1':
+    resolution:
+      {
+        integrity: sha512-tkzW42hwQnrcWdr3yjZldgTslD3z9l8z93BE478r/hAWTDKoq4fZR6tgAaGVheYH8j+M/ffa8R8iaDPsau2fyw==,
       }
 
   '@napi-rs/wasm-runtime@1.2.6':
@@ -1158,6 +1167,8 @@ snapshots:
     optional: true
 
   '@fontsource/poppins@5.3.0': {}
+
+  '@fontsource/roboto@5.3.1': {}
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:

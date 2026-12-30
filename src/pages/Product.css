@@ -37,9 +37,9 @@
 }
 .product-view .product-name {
   font:
-    600 32px/38px Recoleta,
+    600 32px/40px Recoleta,
     serif;
-  color: #23432e;
+  color: #23412f;
   margin: 0 0 12px;
 }
 .product-view .product-info .price {
@@ -55,7 +55,7 @@
   font:
     400 14px/20px Poppins,
     sans-serif;
-  color: #71665b;
+  color: #6b6358;
 }
 .product-view .product-info .product-options {
   display: grid;
@@ -73,7 +73,7 @@
   height: 50px;
   border: 1px solid #8f9763;
   border-radius: 8px;
-  color: #23432e;
+  color: #23412f;
   background: white;
   font:
     500 16px Poppins,
@@ -91,7 +91,7 @@
 }
 .product-view .product-options button[aria-pressed='true'] {
   background: #dbdecd;
-  outline: 2px solid #23432e;
+  outline: 2px solid #23412f;
   outline-offset: 1px;
 }
 .product-view .product-info .btn {
@@ -131,7 +131,8 @@
   border-radius: 99px;
   padding: 4px 8px;
   background: #fdf8f1;
-  color: #23432e;
+  color: #1e3728;
+  letter-spacing: 0.01em;
   font:
     600 12px/16px Poppins,
     sans-serif;
@@ -184,7 +185,7 @@
   border: 1px solid #621c18;
   border-radius: 12px 99px 99px 0;
   padding: 7px 12px;
-  color: #240b08;
+  color: #3f120f;
   font:
     600 12px/16px Poppins,
     sans-serif;
@@ -234,7 +235,7 @@
 }
 .product-view .hito-footprint-cards strong {
   font:
-    500 24px/28px Recoleta,
+    500 24px/32px Recoleta,
     serif;
 }
 .product-view .hito-footprint-cards :is(span, small) {
@@ -247,7 +248,7 @@
 }
 .product-view .tabs h2 {
   font:
-    600 32px/38px Recoleta,
+    600 32px/40px Recoleta,
     serif;
   color: #110f0e;
   margin: 0 0 16px;
@@ -260,7 +261,7 @@
 }
 .product-view .tab-list,
 .product-view .tab-panel {
-  border: 1px solid #71665b;
+  border: 1px solid #6b6358;
   padding: 20px clamp(12px, 5.5vw, 80px);
 }
 .product-view .tab-list {
@@ -279,7 +280,7 @@
     sans-serif;
   text-decoration: none;
   border-bottom: 1px solid #dbdecd;
-  color: #71665b;
+  color: #6b6358;
 }
 .product-view .tab-list .tab.active {
   color: #110f0e;
@@ -302,5 +303,81 @@
   }
   .product-view .tab-panel {
     min-height: 240px;
+  }
+}
+.shop-card .hito-card-heading :is(h2, h3) {
+  letter-spacing: 0.005em;
+}
+:is(.home-shelf, .redesigned-catalog)
+  .home-shelf-card
+  .hito-card-heading
+  :is(h2, h3) {
+  letter-spacing: 0.005em;
+  color: #23412f;
+}
+.shop-card.home-shelf-card :is(.home-card-add.home-button, .home-card-stock) {
+  letter-spacing: 0.01em;
+}
+.site .product-view .product-info h1 {
+  color: black;
+  letter-spacing: -0.005em;
+}
+.site .product-view .product-info .price,
+.site .product-view .price del {
+  color: black;
+}
+.product-view .product-options button {
+  font:
+    400 16px/24px Poppins,
+    sans-serif;
+  color: #0c0b0b;
+}
+.product-view .product-info .quantity {
+  font:
+    400 18px/28px Poppins,
+    sans-serif;
+  color: #0c0b0b;
+}
+.product-view .product-info .buy-now {
+  font:
+    600 16px/24px Poppins,
+    sans-serif;
+  letter-spacing: 0.005em;
+}
+.product-view .product-info .add-product {
+  letter-spacing: 0.005em;
+}
+.product-view .hito-footprint h2 {
+  font:
+    400 14px/22px Poppins,
+    sans-serif;
+  color: #0c0b0b;
+}
+.product-view .hito-footprint-cards > div,
+.final-footprint .hito-footprint-cards > div {
+  font:
+    400 14px/22px Poppins,
+    sans-serif;
+  color: #23412f;
+}
+.product-view .hito-footprint-cards > div + div {
+  color: #8c4727;
+}
+.product-view .hito-footprint-cards small {
+  font:
+    600 12px/16px Poppins,
+    sans-serif;
+  letter-spacing: 0.01em;
+}
+.product-view .tabs h2 {
+  letter-spacing: -0.005em;
+}
+.product-view .tab-list .tab {
+  letter-spacing: 0.005em;
+}
+@media (min-width: 1280px) {
+  .product-view .tab-list .tab {
+    font-size: 24px;
+    line-height: 28px;
   }
 }

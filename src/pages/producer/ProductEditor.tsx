@@ -792,7 +792,7 @@ export function ProductEditor() {
             )}
             <details open={!!errors.categoryId || undefined}>
               <summary className="option-toggle">
-                SEO y Orden del catálogo
+                SEO y Orden del catálogo <Icon name="chevron" size={14} />
               </summary>
               <Field
                 field="categoryId"

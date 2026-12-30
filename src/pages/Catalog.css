@@ -125,7 +125,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #171512;
+  color: #0c0b0b;
   font-size: 14px;
 }
 
@@ -352,12 +352,12 @@
   border: 1px solid #50473f;
   border-radius: 16px;
   background: #fff;
-  color: #171512;
+  color: #0c0b0b;
 }
 
 .redesigned-catalog .review-row strong {
   display: block;
-  color: #635b52;
+  color: #6b6358;
   font-size: 16px;
   font-weight: 500;
 }
