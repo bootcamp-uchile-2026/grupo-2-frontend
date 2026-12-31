@@ -222,12 +222,6 @@ a.maker-action:hover {
     left: 65.8%;
     position: relative;
   }
-  .site:has(.our-producers) .site-footer {
-    min-height: 413px;
-    padding: 40px 8.33%;
-    grid-template-columns: repeat(4, auto);
-    justify-content: space-between;
-  }
 }
 .our-producers[data-detail='true'] {
   margin-bottom: 24px;
@@ -248,6 +242,7 @@ a.maker-action:hover {
   overflow-wrap: anywhere;
 }
 .maker-intro .maker-photo {
+  width: 100%;
   height: auto;
   aspect-ratio: 1;
 }
@@ -420,9 +415,39 @@ a.maker-action:hover {
   height: 48px;
   font-size: 16px;
   opacity: 1;
+  line-height: 24px;
+  box-shadow: 0 1px 2px #2b211814;
+}
+.maker-social button:disabled {
   cursor: default;
 }
-.maker-social button:first-child {
+.maker-story,
+.maker-video,
+.maker-intro .maker-photo {
+  box-shadow: 0 4px 6px #2b21181a;
+}
+.maker-featured {
+  box-shadow: 0 8px 24px #2b21181f;
+}
+.maker-video img,
+.maker-heading a {
+  box-shadow: 0 1px 2px #2b211814;
+}
+.maker-rail .home-shelf-card .hito-card-media .product-photo {
+  background: #f4efe9;
+}
+.maker-stamps div {
+  min-height: 36px;
+}
+.maker-intro {
+  min-height: 388px;
+}
+.maker-intro > div {
+  align-self: start;
+  padding-block: 1px;
+}
+
+.maker-social .maker-action:first-child {
   margin-top: 108px;
 }
 @media (max-width: 1050px) {
@@ -451,7 +476,7 @@ a.maker-action:hover {
   .maker-social {
     grid-column: 1/-1;
   }
-  .maker-social button:first-child {
+  .maker-social .maker-action:first-child {
     margin-top: 0;
   }
 }

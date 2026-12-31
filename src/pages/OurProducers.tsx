@@ -185,6 +185,10 @@ export function ProducerDirectory({ profiles, }: { profiles: ProducerProfile[]; 
 
 function Featured({ producer }: { producer: ProducerProfile }) {
 
+  const products = [...producer.products].sort(
+    (a, b) => Number(!!b.isFeatured) - Number(!!a.isFeatured) ||
+      (a.isFeatured ? b.id - a.id : 0),
+  );
   const rail = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ start: true, end: true });
 
@@ -244,7 +248,7 @@ function Featured({ producer }: { producer: ProducerProfile }) {
           </button>
         )}
         <div className="maker-rail" ref={rail}>
-          {producer.products.map((product) => (
+          {products.map((product) => (
             <CatalogProductCard
               key={product.id}
               product={product}
@@ -265,9 +269,33 @@ function Featured({ producer }: { producer: ProducerProfile }) {
   );
 }
 
-function ProducerDetail({ producer }: { producer: ProducerProfile }) {
+function socialUrl(value?: string | null) {
+
+  if (value && URL.canParse(value) && new URL(value).protocol === 'https:') {
+    return value;
+  }
+
+  return undefined;
+}
+
+export function ProducerDetail({ producer }: { producer: ProducerProfile }) {
 
   const story = editorialFor(producer.businessName);
+  const name =
+    [producer.firstName, producer.lastName].filter(Boolean).join(' ') ||
+    story?.name ||
+    producer.businessName;
+  const badges =
+    story?.badges ??
+    producer.sustainabilityAttributes?.map(({ name }, index) => [
+      ['leaf', 'tree', 'heart'][index % 3],
+      name,
+    ]) ??
+    [];
+  const networks = [
+    { name: 'Instagram', url: socialUrl(producer.instagramUrl) },
+    { name: 'Facebook', url: socialUrl(producer.facebookUrl) },
+  ];
 
   return (
     <>
@@ -281,16 +309,21 @@ function ProducerDetail({ producer }: { producer: ProducerProfile }) {
           height="368"
         />
         <div>
-          <h2>{story?.name ?? producer.businessName}</h2>
-          <strong>{story?.business ?? producer.location}</strong>
-          <span>{producer.category ? labels[producer.category] : ''}</span>
+          <h2>{name}</h2>
+          {name !== producer.businessName && (
+            <strong>{story?.business ?? producer.businessName}</strong>
+          )}
+          <span>
+            {producer.categoryName ??
+              (producer.category ? labels[producer.category] : '')}
+          </span>
           <p>{story?.description ?? producer.description}</p>
         </div>
       </section>
-      {story && (
+      {badges.length > 0 && (
         <div className="maker-stamps">
-          {story.badges.map(([icon, text]) => (
-            <div key={icon}>
+          {badges.map(([icon, text]) => (
+            <div key={text}>
               <img src={art + icon + '.svg'} alt="" />
               {text}
             </div>
@@ -298,35 +331,55 @@ function ProducerDetail({ producer }: { producer: ProducerProfile }) {
         </div>
       )}
       <Featured producer={producer} />
-      {story && (
-        <section className="maker-story">
-          <div
-            className="maker-video"
-            role="img"
-            aria-label="Vista previa del video de Huerta Viva"
-          >
-            <img src={art + 'play.svg'} alt="" />
-          </div>
-          <blockquote>
-            {story.quote}
-            <cite>{story.name}</cite>
-          </blockquote>
-          <div className="maker-social">
-            Redes Sociales
-            {['Instagram', 'Facebook'].map((network) => (
+      <section className="maker-story">
+        <div
+          className="maker-video"
+          role="img"
+          aria-label={'Vista previa del video de ' + producer.businessName}
+        >
+          <img src={art + 'play.svg'} alt="" />
+        </div>
+        <blockquote>
+          {producer.videoDescription ||
+            story?.quote ||
+            producer.shortDescription ||
+            producer.description}
+          <cite>{name}</cite>
+        </blockquote>
+        <div className="maker-social">
+          Redes Sociales
+          {networks.map(({ name: network, url }) => {
+
+            const content = (
+              <>
+                {network}
+                <img src={art + network.toLowerCase() + '.svg'} alt="" />
+              </>
+            );
+
+            return url ? (
+              <a
+                key={network}
+                className="maker-action"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {content}
+              </a>
+            ) : (
               <button
                 disabled
                 title="Enlace pendiente"
                 className="maker-action"
                 key={network}
               >
-                {network}
-                <img src={art + network.toLowerCase() + '.svg'} alt="" />
+                {content}
               </button>
-            ))}
-          </div>
-        </section>
-      )}
+            );
+          })}
+        </div>
+      </section>
     </>
   );
 }

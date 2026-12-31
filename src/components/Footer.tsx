@@ -86,24 +86,18 @@ export function Footer() {
           <li>Términos y condiciones</li>
         </ul>
       </div>
-      <div>
+      <div className="footer-download">
         <h3>Consigue la app</h3>
         <img
-          className="figma-store-badge"
-          src={
-            home
-              ? '/img/home-figma/footer-google-play.svg'
-              : '/img/figma/footer-imgBadgeGooglePlayMarket45PxBlue.svg'
-          }
+          src="/img/home-figma/store-google.png"
+          width="120"
+          height="40"
           alt="Google Play"
         />
         <img
-          className="figma-store-badge"
-          src={
-            home
-              ? '/img/home-figma/footer-app-store.svg'
-              : '/img/figma/footer-imgBadgeAppStore45PxBlue.svg'
-          }
+          src="/img/home-figma/store-apple.png"
+          width="120"
+          height="40"
           alt="App Store"
         />
       </div>

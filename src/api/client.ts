@@ -33,6 +33,7 @@ export type ApiProduct = {
   name: string;
   producerId: number;
   producerName: string;
+  isFeatured?: boolean;
   categoryId: number;
   price: number;
   offerPrice: number | null;
@@ -205,6 +206,16 @@ function query(params: Record<string, string | number | undefined>) {
   return search.toString();
 }
 
+/** Las imágenes v4 y las antiguas comparten el proxy de la API en producción. */
+export function publicImageUrl(url: string, base: string) {
+
+  if (base.startsWith('/') && (url.startsWith('/public/') || url.startsWith('/files/'))) {
+    return base.replace(/\/+$/, '') + url;
+  }
+
+  return new URL(url, base).href;
+}
+
 const productImageRequests = new Map<string, Promise<string>>();
 
 /** GET /files/{fileId}. Resuelve la ruta pública usando el mismo backend del catálogo. */
@@ -227,11 +238,7 @@ export function getProductImageUrl(fileId: string) {
         throw new ApiError('La imagen no tiene una URL válida.', 0);
       }
 
-      if (PRODUCTS_API_URL.startsWith('/') && file.url.startsWith('/public/')) {
-        return PRODUCTS_API_URL.replace(/\/+$/, '') + file.url;
-      }
-
-      return new URL(file.url, PRODUCTS_API_URL).href;
+      return publicImageUrl(file.url, PRODUCTS_API_URL);
     })
     .catch((error: unknown) => {
 

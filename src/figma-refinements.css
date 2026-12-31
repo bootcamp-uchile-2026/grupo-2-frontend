@@ -181,14 +181,32 @@ textarea {
   line-height: 1.5;
 }
 .site-footer {
-  background: #203b2b;
+  background: #1e3728;
 }
 .footer-socials img {
   display: inline-block;
 }
-.figma-store-badge {
-  display: block;
-  margin-bottom: 14px;
+.footer-download {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: start;
+  gap: 16px;
+}
+.site-footer .footer-download h3 {
+  margin: 0;
+}
+@media (min-width: 1051px) {
+  .site .site-footer {
+    padding: 41px max(6%, calc((100% - 1200px) / 2));
+    grid-template-columns: repeat(3, auto) 150px;
+    grid-template-rows: minmax(305px, auto) auto;
+    row-gap: 10px;
+    justify-content: space-between;
+  }
+  .site-footer .copyright {
+    padding-top: 0;
+  }
 }
 .makers-section {
   padding-block: 70px;

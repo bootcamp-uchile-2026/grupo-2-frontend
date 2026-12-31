@@ -1336,3 +1336,56 @@ test('El enlace de recuperación con token abre el formulario de nueva contrase�
   assert.match(html, /Crea una nueva contraseña/);
   assert.doesNotMatch(html, /one-use|demostración/);
 });
+
+test('La ficha de otro productor también muestra la vista previa y los datos propios', async () => {
+  const { ProducerDetail } = await server.ssrLoadModule(
+    '/src/pages/OurProducers.tsx',
+  );
+  const producer = {
+    id: 1,
+    businessName: 'Origen Textil',
+    firstName: 'Antonia',
+    lastName: 'Castillo',
+    category: 6,
+    products: [],
+    shortDescription: 'Moda consciente',
+    sustainabilityAttributes: [{ name: 'Comercio Justo' }],
+  };
+  const html = render(ProducerDetail, '/nuestros-productores/1', '*', {
+    producer,
+  });
+  assert.match(html, /Vista previa del video de Origen Textil/);
+  assert.match(html, /play.svg/);
+  assert.match(html, /Antonia Castillo/);
+  assert.match(html, /Comercio Justo/);
+  assert.doesNotMatch(html, /Sofía Garrido|Huerta Viva/);
+});
+
+test('El proxy sirve las imágenes de Oracle v4 y las rutas públicas anteriores', async () => {
+  const { publicImageUrl } = await server.ssrLoadModule('/src/api/client.ts');
+  assert.equal(
+    publicImageUrl('/files/abc/content', '/api'),
+    '/api/files/abc/content',
+  );
+  assert.equal(
+    publicImageUrl('/public/test.png', '/api/'),
+    '/api/public/test.png',
+  );
+  assert.equal(
+    publicImageUrl('/files/abc/content', 'https://example.test'),
+    'https://example.test/files/abc/content',
+  );
+});
+
+test('El pie compartido usa los distintivos de Figma de 120 × 40 en todas las rutas', async () => {
+  const { Footer } = await server.ssrLoadModule('/src/components/Footer.tsx');
+  for (const route of ['/', '/nuestros-productores/5', '/mi-cuenta/compras']) {
+    const html = render(Footer, route);
+    for (const store of ['google', 'apple']) {
+      const src = '/img/home-figma/store-' + store + '.png';
+      assert.ok(html.includes('src="' + src + '" width="120" height="40"'));
+      const png = await readFile(new URL('../public' + src, import.meta.url));
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [120, 40]);
+    }
+  }
+});

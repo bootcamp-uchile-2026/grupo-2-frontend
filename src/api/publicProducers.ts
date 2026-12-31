@@ -4,6 +4,15 @@ import type { ApiProduct, Page } from './client';
 export type PublicProducer = {
   id: number;
   businessName: string;
+  firstName?: string | null;
+  lastName?: string | null;
+  categoryId?: number | null;
+  categoryName?: string | null;
+  shortDescription?: string | null;
+  videoDescription?: string | null;
+  instagramUrl?: string | null;
+  facebookUrl?: string | null;
+  sustainabilityAttributes?: { name: string }[];
   description: string | null;
   location: string | null;
   logoFileId: string | null;
@@ -37,11 +46,15 @@ export function groupProducers( producers: PublicProducer[], products: ApiProduc
         (a, b) => counts.get(b)! - counts.get(a)! || a - b,
       );
 
+      if (producer.categoryId && !categories.includes(producer.categoryId)) {
+        categories.push(producer.categoryId);
+      }
+
       return {
         ...producer,
         products: items,
         categories,
-        category: categories[0] ?? 0,
+        category: producer.categoryId ?? categories[0] ?? 0,
       };
     })
     .sort((a, b) => (a.category || Infinity) - (b.category || Infinity));
