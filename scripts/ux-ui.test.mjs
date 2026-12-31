@@ -34,8 +34,9 @@ const {
   selectCartSubtotal,
   selectCartTotal,
 } = await server.ssrLoadModule('/src/store/cart.ts');
-const { AccountContext, passwordHash, passwordValid } =
-  await server.ssrLoadModule('/src/store/account.ts');
+const { AccountContext, passwordValid } = await server.ssrLoadModule(
+  '/src/store/account.ts',
+);
 const { Product } = await server.ssrLoadModule('/src/pages/Product.tsx');
 const { Cart } = await server.ssrLoadModule('/src/pages/Cart.tsx');
 const { Checkout } = await server.ssrLoadModule('/src/pages/Checkout.tsx');
@@ -47,6 +48,57 @@ const { Recovery } = await server.ssrLoadModule('/src/pages/Access.tsx');
 const { ShippingForm } = await server.ssrLoadModule(
   '/src/pages/ShippingForm.tsx',
 );
+const { products, productUrl, quickSelection } = await server.ssrLoadModule(
+  '/src/data/products.ts',
+);
+const { categories, categorySlug } = await server.ssrLoadModule(
+  '/src/data/categories.ts',
+);
+const {
+  getProducts,
+  getProductImageUrl,
+  getCategories,
+  getCategory,
+  login,
+  createCustomer,
+  ApiError,
+} = await server.ssrLoadModule('/src/api/client.ts');
+const { CatalogProductCard } = await server.ssrLoadModule(
+  '/src/components/CatalogProductCard.tsx',
+);
+const { content: apiCategories } = await getCategories({ size: 100 });
+const { productImages } = await server.ssrLoadModule(
+  '/src/data/productImages.ts',
+);
+const { shippingSchema } = await server.ssrLoadModule(
+  '/src/pages/shippingSchema.ts',
+);
+const { Search } = await server.ssrLoadModule('/src/pages/Search.tsx');
+const { Header } = await server.ssrLoadModule(
+  '/src/components/Header/Header.tsx',
+);
+const { Layout } = await server.ssrLoadModule('/src/components/Layout.tsx');
+const schema = await server.ssrLoadModule(
+  '/src/pages/producer/productSchema.ts',
+);
+const { validateProduct, toFormValues, finalPrice, emptyProduct } = schema;
+const producerApi = await server.ssrLoadModule('/src/api/producer.ts');
+const { login: apiLogin } = await server.ssrLoadModule('/src/api/client.ts');
+const { acceptImageFiles } = await server.ssrLoadModule(
+  '/src/components/producer/productImages.ts',
+);
+const { ProductEditor } = await server.ssrLoadModule(
+  '/src/pages/producer/ProductEditor.tsx',
+);
+const { ProducerLayout, ProducerPlaceholder } = await server.ssrLoadModule(
+  '/src/components/producer/ProducerLayout.tsx',
+);
+const { ProductList, InventoryFilters } = await server.ssrLoadModule(
+  '/src/pages/producer/ProductList.tsx',
+);
+const { destinationFor } = await server.ssrLoadModule('/src/store/account.ts');
+const adminApi = await server.ssrLoadModule('/src/api/admin.ts');
+
 const noop = () => {};
 test('La confirmación presenta método, dirección y entrega del pedido sin inventar datos de tarjeta', () => {
   const order = {
@@ -198,15 +250,11 @@ test('Recuperación ofrece un formulario de correo y retorno al acceso', () => {
   assert.match(html, /Volver a iniciar sesión/);
 });
 
-test('Contraseñas débiles se rechazan y el hash usa una sal', async () => {
+test('Contraseñas débiles se rechazan', async () => {
   assert.equal(passwordValid('abc'), false);
   assert.equal(passwordValid('abcdefgh'), false);
   assert.equal(passwordValid('12345678'), false);
   assert.equal(passwordValid('BuenOrigen2026'), true);
-  const hash = await passwordHash('BuenOrigen2026', 'salt-one');
-  assert.notEqual(hash, 'BuenOrigen2026');
-  assert.equal(hash, await passwordHash('BuenOrigen2026', 'salt-one'));
-  assert.notEqual(hash, await passwordHash('BuenOrigen2026', 'salt-two'));
 });
 
 test('Un carrito corrupto no impide abrir la aplicación', () => {
@@ -253,28 +301,6 @@ test('El store agrupa variantes, calcula totales y conserva el formato de eco-ca
     setCart([]);
   }
 });
-
-const { products, productUrl, quickSelection } = await server.ssrLoadModule(
-  '/src/data/products.ts',
-);
-const { categories, categorySlug } = await server.ssrLoadModule(
-  '/src/data/categories.ts',
-);
-
-const {
-  getProducts,
-  getProductImageUrl,
-  getCategories,
-  getCategory,
-  login,
-  createCustomer,
-  ApiError,
-} = await server.ssrLoadModule('/src/api/client.ts');
-const { CatalogProductCard } = await server.ssrLoadModule(
-  '/src/components/CatalogProductCard.tsx',
-);
-
-const { content: apiCategories } = await getCategories({ size: 100 });
 
 test('Cada categoría del backend corresponde a una ruta y muestra solo sus productos', async () => {
   assert.deepEqual(
@@ -392,12 +418,13 @@ test('POST /customers conserva el 409 cuando el correo ya está registrado', asy
   );
 });
 
-test('POST /auth/login valida credenciales y entrega el JWT y el usuario', async () => {
+test('POST /auth/login/web valida credenciales y solo devuelve el perfil', async (t) => {
+  browserCookies(t);
   const { access_token, user } = await login(
     ' Maria@BuenOrigen.test ',
     'CustomerTest2026!',
   );
-  assert.ok(access_token);
+  assert.equal(access_token, undefined);
   assert.equal(user.firstName, 'María');
   assert.equal(user.role, 'CUSTOMER');
   assert.equal(user.password, undefined);
@@ -453,10 +480,6 @@ test('Una ficha no acepta un producto de otra categoría', () => {
   assert.match(html, /Producto no encontrado/);
   assert.doesNotMatch(html, /Agregar a carrito/);
 });
-
-const { productImages } = await server.ssrLoadModule(
-  '/src/data/productImages.ts',
-);
 
 test('Todos los productos tienen una fotografía local y texto alternativo', async () => {
   for (const product of products) {
@@ -530,9 +553,6 @@ test('La tarjeta del catálogo enlaza a la ficha con variantes y muestra la foto
   assert.ok(detail.includes(`src="${source}"`));
 });
 
-const { shippingSchema } = await server.ssrLoadModule(
-  '/src/pages/shippingSchema.ts',
-);
 const validShipping = {
   firstName: ' Ana María Isabel ',
   lastName: 'Pérez',
@@ -626,10 +646,6 @@ test('Zod permite dirección sin número y código postal opcional', () => {
   );
 });
 
-const { Search } = await server.ssrLoadModule('/src/pages/Search.tsx');
-const { Header } = await server.ssrLoadModule(
-  '/src/components/Header/Header.tsx',
-);
 test('El ícono de cuenta abre el acceso o Mis compras según la sesión', () => {
   const props = { openCart: noop };
   const guest = render(Header, '/', '*', props);
@@ -681,7 +697,6 @@ test('El carrito vacío presenta ilustración y acción para seguir comprando', 
   assert.doesNotMatch(html, /Guardados para después/);
 });
 
-const { Layout } = await server.ssrLoadModule('/src/components/Layout.tsx');
 test('Carrito y panel lateral muestran variantes sin edición y permiten eliminar productos', ({ mock, }) => {
   const cart = [
     { name: 'Polera Aurora', price: 13990, qty: 1, size: 's', color: 'negro' },
@@ -725,27 +740,25 @@ test('El resumen conserva precios antiguos y calcula descuentos reales del catá
   assert.equal(selectCartTotal(state), 21000);
 });
 
-const schema = await server.ssrLoadModule(
-  '/src/pages/producer/productSchema.ts',
-);
-const { validateProduct, toFormValues, finalPrice, emptyProduct } = schema;
-const producerApi = await server.ssrLoadModule('/src/api/producer.ts');
-const { login: apiLogin } = await server.ssrLoadModule('/src/api/client.ts');
-const { acceptImageFiles } = await server.ssrLoadModule(
-  '/src/components/producer/productImages.ts',
-);
-const { ProductEditor } = await server.ssrLoadModule(
-  '/src/pages/producer/ProductEditor.tsx',
-);
-const { ProducerLayout, ProducerPlaceholder } = await server.ssrLoadModule(
-  '/src/components/producer/ProducerLayout.tsx',
-);
-const session = new Map();
-globalThis.sessionStorage = {
-  getItem: (key) => session.get(key) ?? null,
-  setItem: (key, value) => session.set(key, value),
-  removeItem: (key) => session.delete(key),
-};
+// Node fetch no mantiene cookies entre llamadas. Simulamos un navegador aislado por prueba.
+function browserCookies(t) {
+  const original = globalThis.fetch;
+  let cookie = '';
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(init.credentials, 'include');
+    assert.equal(init.headers.Authorization, undefined);
+    const result = await original(url, {
+      ...init,
+      headers: { ...init.headers, ...(cookie ? { Cookie: cookie } : {}) },
+    });
+    const header = result.headers.get('set-cookie');
+    if (header) {
+      assert.match(header, /HttpOnly/i);
+      cookie = header.split(';')[0];
+    }
+    return result;
+  });
+}
 const producerAccount = {
   ...account,
   user: { id: '5', name: 'Ignacio', role: 'PRODUCER', producerId: 4 },
@@ -878,28 +891,29 @@ test('Las imágenes aceptan JPG o PNG de hasta 5 MB y máximo tres', () => {
   assert.match(errors[2], /hasta 3/);
 });
 
-test('Sin JWT de productor la API responde 401 y con otra tienda 403', async () => {
-  session.clear();
+test('Sin cookie la API responde 401 y con otra tienda 403', async (t) => {
+  browserCookies(t);
   const input = schema.toCreateInput(validProduct, false);
   await assert.rejects(
     producerApi.createProduct(4, input),
     (error) => error.status === 401 && /sesión expiró/.test(error.message),
   );
-  const customer = await apiLogin('maria@buenorigen.test', 'CustomerTest2026!');
-  session.set('eco-token', customer.access_token);
+  await apiLogin('maria@buenorigen.test', 'CustomerTest2026!');
+
   await assert.rejects(
     producerApi.createProduct(4, input),
     (error) => error.status === 403,
   );
 });
 
-test('El productor crea, configura la oferta, publica y administra las imágenes', async () => {
+test('El productor crea, configura la oferta, publica y administra las imágenes', async (t) => {
+  browserCookies(t);
   const producer = await apiLogin(
     'saboresdelatierra@buenorigen.test',
     'ProducerTest2026!',
   );
   assert.equal(producer.user.role, 'PRODUCER');
-  session.set('eco-token', producer.access_token);
+
   const created = await producerApi.createProduct(
     4,
     schema.toCreateInput(validProduct, false),
@@ -1034,9 +1048,6 @@ test('Nuevo Producto muestra el formulario, las imágenes y las acciones del dis
   );
 });
 
-const { ProductList, InventoryFilters } = await server.ssrLoadModule(
-  '/src/pages/producer/ProductList.tsx',
-);
 test('Mis productos espera al inventario antes de indicar que está vacío', () => {
   const html = render(
     ProductList,
@@ -1049,8 +1060,6 @@ test('Mis productos espera al inventario antes de indicar que está vacío', () 
   assert.doesNotMatch(html, /Tu primer producto/);
   assert.doesNotMatch(html, /<table/);
 });
-
-const { destinationFor } = await server.ssrLoadModule('/src/store/account.ts');
 
 test('La misma pantalla de acceso envía a productores a su portal y a clientes a la tienda', () => {
   assert.equal(
@@ -1072,8 +1081,6 @@ test('La misma pantalla de acceso envía a productores a su portal y a clientes 
   );
   assert.equal(destinationFor({}, '/'), '/');
 });
-
-const adminApi = await server.ssrLoadModule('/src/api/admin.ts');
 
 test('Solo ADMIN vuelve a una ruta administrativa después del login', () => {
   assert.equal(destinationFor({ role: 'ADMIN' }, '/'), '/admin');
@@ -1100,35 +1107,25 @@ test('El despacho requiere todos los artículos preparados y respeta estados fin
   assert.equal(adminApi.nextStep({ status: 'DELIVERED' }), undefined);
 });
 
-test('Administración exige JWT y envía solo los cambios por PATCH', async (t) => {
-  const previous = session.get('eco-token');
-  session.delete('eco-token');
-  t.after(() => {
-    if (previous) {
-      session.set('eco-token', previous);
-    } else {
-      session.delete('eco-token');
-    }
-  });
+test('Administración usa cookies y envía solo los cambios por PATCH', async (t) => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     calls.push([
       new URL(url).pathname,
       init.method,
-      init.headers.Authorization,
+      init.credentials,
       JSON.parse(init.body),
     ]);
     return Response.json({});
   });
-  await assert.rejects(adminApi.setAccess(5, false), { status: 401 });
-  session.set('eco-token', 'demo');
+
   await adminApi.setAccess(5, false);
   await adminApi.editProducer(5, { firstName: 'Ana' });
   await adminApi.changeStatus(7, 'PREPARING');
   assert.deepEqual(calls, [
-    ['/producers/5/status', 'PATCH', 'Bearer demo', { isActive: false }],
-    ['/producers/5/profile', 'PATCH', 'Bearer demo', { firstName: 'Ana' }],
-    ['/orders/7/status', 'PATCH', 'Bearer demo', { status: 'PREPARING' }],
+    ['/producers/5/status', 'PATCH', 'include', { isActive: false }],
+    ['/producers/5/profile', 'PATCH', 'include', { firstName: 'Ana' }],
+    ['/orders/7/status', 'PATCH', 'include', { status: 'PREPARING' }],
   ]);
 });
 
@@ -1148,20 +1145,12 @@ test('Las secciones secundarias del portal no ofrecen crear productos', () => {
   }
 });
 
-test('Inventario consulta cada página con JWT, sin recuperar registros del navegador', async (t) => {
-  const previous = session.get('eco-token');
-  session.set('eco-token', 'test');
-  t.after(() => {
-    if (previous) {
-      session.set('eco-token', previous);
-    } else {
-      session.delete('eco-token');
-    }
-  });
+test('Inventario consulta cada página con cookies, sin recuperar registros del navegador', async (t) => {
   const mock = t.mock.method(globalThis, 'fetch', async (url, init) => {
     const parsed = new URL(url);
     assert.equal(parsed.pathname, '/producers/4/products/manage');
-    assert.equal(init.headers.Authorization, 'Bearer test');
+    assert.equal(init.credentials, 'include');
+    assert.equal(init.headers.Authorization, undefined);
     assert.equal(init.cache, 'no-store');
     const page = Number(parsed.searchParams.get('page'));
     return Response.json({
@@ -1183,19 +1172,11 @@ test('Inventario consulta cada página con JWT, sin recuperar registros del nave
   await assert.rejects(producerApi.getInventory(4), { status: 502 });
 });
 
-test('Perfil, estadísticas y preparación utilizan el identificador del productor y JWT', async (t) => {
-  const previous = session.get('eco-token');
-  session.set('eco-token', 'test');
-  t.after(() => {
-    if (previous) {
-      session.set('eco-token', previous);
-    } else {
-      session.delete('eco-token');
-    }
-  });
+test('Perfil, estadísticas y preparación utilizan el identificador del productor y cookies', async (t) => {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url, init) => {
-    assert.equal(init.headers.Authorization, 'Bearer test');
+    assert.equal(init.credentials, 'include');
+    assert.equal(init.headers.Authorization, undefined);
     calls.push([init.method ?? 'GET', new URL(url).pathname, init.body]);
     return Response.json({
       page: 0,
@@ -1299,4 +1280,59 @@ test('Nuestros Productores separa los catálogos y permite encontrar un negocio 
   assert.match(html, /Huerta Viva/);
   assert.match(html, /href="\/nuestros-productores\/5\?categoria=2"/);
   assert.doesNotMatch(html, /Otro negocio|Sin productos/);
+});
+
+test('Autenticación web usa cookies en Google, recuperación, cambio de clave y cierre', async (t) => {
+  const client = await server.ssrLoadModule('/src/api/client.ts');
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    assert.equal(init.credentials, 'include');
+    assert.equal(init.headers.Authorization, undefined);
+    calls.push([
+      new URL(url).pathname,
+      init.method,
+      init.body && JSON.parse(init.body),
+    ]);
+    return new Response(null, { status: 204 });
+  });
+  await client.googleLogin('credential', true);
+  await client.forgotPassword(' Ana@Example.test ');
+  await client.resetPassword('one-use', 'new');
+  await client.changeCustomerPassword(4, 'old', 'new');
+  await client.logoutWeb();
+  assert.deepEqual(calls, [
+    [
+      '/auth/google/web',
+      'POST',
+      { idToken: 'credential', privacyAccepted: true },
+    ],
+    ['/auth/forgot-password', 'POST', { email: 'ana@example.test' }],
+    ['/auth/reset-password', 'POST', { token: 'one-use', newPassword: 'new' }],
+    [
+      '/customers/4/password',
+      'PATCH',
+      { currentPassword: 'old', newPassword: 'new' },
+    ],
+    ['/auth/logout', 'POST', undefined],
+  ]);
+});
+
+test('Cerrar sesión invalida el acceso al inventario del productor', async (t) => {
+  browserCookies(t);
+  const { logoutWeb } = await server.ssrLoadModule('/src/api/client.ts');
+  const { user } = await login(
+    'saboresdelatierra@buenorigen.test',
+    'ProducerTest2026!',
+  );
+  await producerApi.getInventory(user.producerId);
+  await logoutWeb();
+  await assert.rejects(producerApi.getInventory(user.producerId), {
+    status: 401,
+  });
+});
+
+test('El enlace de recuperación con token abre el formulario de nueva contraseña', () => {
+  const html = render(Recovery, '/recuperar-cuenta?token=one-use');
+  assert.match(html, /Crea una nueva contraseña/);
+  assert.doesNotMatch(html, /one-use|demostración/);
 });

@@ -11,7 +11,7 @@ import { ProductImage } from '../components/ProductImage';
 export function Account() {
 
   const { section = 'compras', orderId } = useParams();
-  const { user, orders, updateProfile, changePassword } = useAccount();
+  const { user, orders, updateProfile, changePassword, logout } = useAccount();
   const notify = useCart((state) => state.notify);
   const [editing, setEditing] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
@@ -112,6 +112,9 @@ export function Account() {
             {label}
           </Link>
         ))}
+        <button type="button" className="text-link" onClick={logout}>
+          Cerrar sesión
+        </button>
       </nav>
       {section === 'compras' && (
         <>

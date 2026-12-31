@@ -121,9 +121,11 @@ export function Admin() {
           </nav>
           <button
             className="producer-logout"
-            onClick={() => {
+            onClick={async () => {
 
-              logout();
+              if (!(await logout())) {
+                return;
+              }
 
               navigate('/acceso', { replace: true });
             }}

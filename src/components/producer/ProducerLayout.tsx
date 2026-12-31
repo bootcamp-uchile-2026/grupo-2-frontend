@@ -69,9 +69,11 @@ export function ProducerLayout() {
           <button
             type="button"
             className="producer-logout"
-            onClick={() => {
+            onClick={async () => {
 
-              logout();
+              if (!(await logout())) {
+                return;
+              }
 
               navigate('/acceso');
             }}
@@ -91,10 +93,14 @@ export function ProducerLayout() {
               <Link
                 className="producer-btn primary"
                 to={loginPath}
-                onClick={() => {
+                onClick={async (event) => {
 
                   if (user) {
-                    logout();
+                    event.preventDefault();
+
+                    if (await logout()) {
+                      navigate(loginPath);
+                    }
                   }
                 }}
               >

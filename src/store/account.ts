@@ -12,7 +12,7 @@ export type Profile = {
   address: string;
   points: number;
   provider?: string;
-  // Datos entregados por POST /auth/login; los usarán carrito, favoritos y pedidos.
+  // Datos entregados por POST /auth/login/web; los usarán carrito, favoritos y pedidos.
   role?: 'ADMIN' | 'CUSTOMER' | 'PRODUCER';
   customerId?: number | null;
   producerId?: number | null;
@@ -44,30 +44,6 @@ export function readStored<T>(key: string, fallback: T): T {
   }
 }
 
-export async function passwordHash(password: string, salt: string) {
-
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(password),
-    'PBKDF2',
-    false,
-    ['deriveBits'],
-  );
-  const bits = await crypto.subtle.deriveBits(
-    {
-      name: 'PBKDF2',
-      salt: new TextEncoder().encode(salt),
-      iterations: 100000,
-      hash: 'SHA-256',
-    },
-    key,
-    256,
-  );
-
-  return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, '0'),
-  ).join('');
-}
-
 /** Destino tras iniciar sesión: la misma pantalla de acceso envía a los productores a su portal. */
 export function destinationFor( user: Pick<Profile, 'role'>, destination: string, ) {
 
@@ -90,22 +66,16 @@ export function destinationFor( user: Pick<Profile, 'role'>, destination: string
 
 export const passwordValid = (password: string) => password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 
-// Cliente de prueba creado por las migraciones de grupo-2-backend (también existe en la API simulada).
-export const demoCredentials = {
-  email: 'maria@buenorigen.test',
-  password: 'CustomerTest2026!',
-};
-
 export const AccountContext = createContext<null | {
   user: Profile | null;
   orders: Order[];
   login: (email: string, password: string) => Promise<Profile>;
   register: (input: CreateCustomerInput) => Promise<CustomerResponse>;
-  socialLogin: (provider: string) => void;
-  logout: () => void;
+  socialLogin: (idToken: string, privacyAccepted: boolean) => Promise<Profile>;
+  logout: () => Promise<boolean>;
   updateProfile: (values: Partial<Profile>) => void;
   changePassword: (current: string, next: string) => Promise<void>;
-  recover: (email: string, next: string) => Promise<void>;
+  recover: (token: string, next: string) => Promise<void>;
   placeOrder: (order: Order) => void;
 }>(null);
 

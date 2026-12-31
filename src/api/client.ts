@@ -90,9 +90,8 @@ export type CategoryQuery = PageQuery<'id' | 'name' | 'description'>;
 
 export type UserRole = 'ADMIN' | 'CUSTOMER' | 'PRODUCER';
 
-// LoginResponseDto
+// LoginWebResponseDto
 export type LoginResponse = {
-  access_token: string;
   user: {
     id: number;
     email: string;
@@ -163,6 +162,7 @@ export async function request<T>( path: string, init?: RequestInit, baseUrl = AP
   try {
     response = await fetch(baseUrl.replace(/\/+$/, '') + path, {
       ...init,
+      credentials: 'include',
       headers: {
         Accept: 'application/json',
         // FormData define su propio Content-Type con el boundary del multipart.
@@ -183,6 +183,10 @@ export async function request<T>( path: string, init?: RequestInit, baseUrl = AP
   const body = await response.json().catch(() => null);
 
   if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/') && typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('bo:expired'));
+    }
+
     throw new ApiError(errorMessage(body, response.status), response.status);
   }
 
@@ -288,11 +292,11 @@ export function getCategory(id: number, signal?: AbortSignal) {
   return request<ApiCategory>('/categories/' + id, { signal });
 }
 
-/** POST /auth/login. Devuelve el JWT y la identidad de la cuenta autenticada. */
+/** POST /auth/login/web. El navegador recibe la cookie HttpOnly y el JSON contiene solo el perfil. */
 export async function login(email: string, password: string) {
 
   try {
-    return await request<LoginResponse>('/auth/login', {
+    return await request<LoginResponse>('/auth/login/web', {
       method: 'POST',
       cache: 'no-store',
       redirect: 'error',
@@ -324,16 +328,59 @@ export function createCustomer(input: CreateCustomerInput) {
   });
 }
 
-/** GET /customers/{id}. Consulta los puntos del cliente con su JWT. */
-export async function getCustomerGreenPoints( customerId: number, accessToken: string, ) {
+/** GET /customers/{id}. Consulta los puntos del cliente con la cookie de sesión. */
+export async function getCustomerGreenPoints(customerId: number) {
 
   const customer = await request<{ greenPoints: number }>(
     '/customers/' + customerId,
     {
-      headers: { Authorization: 'Bearer ' + accessToken },
       signal: AbortSignal.timeout(5000),
     },
   );
 
   return customer?.greenPoints;
+}
+
+/** Autentica con la credencial de Google Identity Services. */
+export function googleLogin(idToken: string, privacyAccepted: boolean) {
+
+  return request<LoginResponse>('/auth/google/web', {
+    method: 'POST',
+    redirect: 'error',
+    body: JSON.stringify({ idToken, privacyAccepted }),
+  });
+}
+
+/** Revoca la sesión y permite al servidor eliminar su cookie HttpOnly. */
+export function logoutWeb() {
+
+  return request<void>('/auth/logout', { method: 'POST' });
+}
+
+/** Solicita el enlace sin revelar si la cuenta existe. */
+export function forgotPassword(email: string) {
+
+  return request<void>('/auth/forgot-password', {
+    method: 'POST',
+    body: JSON.stringify({ email: email.trim().toLowerCase() }),
+  });
+}
+
+/** Consume el token de un solo uso recibido por correo. */
+export function resetPassword(token: string, newPassword: string) {
+
+  return request<void>('/auth/reset-password', {
+    method: 'POST',
+    redirect: 'error',
+    body: JSON.stringify({ token, newPassword }),
+  });
+}
+
+/** Cambia la contraseña del cliente autenticado. La API revoca sus sesiones. */
+export function changeCustomerPassword( id: number, currentPassword: string, newPassword: string, ) {
+
+  return request<void>('/customers/' + id + '/password', {
+    method: 'PATCH',
+    body: JSON.stringify({ currentPassword, newPassword }),
+  });
 }

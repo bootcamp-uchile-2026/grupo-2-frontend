@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react';
 import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { AuthForm } from '../components/AuthForm';
 import { destinationFor, passwordValid, useAccount } from '../store/account';
+import { forgotPassword } from '../api/client';
 import './Access.css';
 
 function AccessLayout({ children }: { children: ReactNode }) {
@@ -46,15 +47,16 @@ export function Login() {
 
 export function Recovery() {
 
+  const [params, setParams] = useSearchParams();
+  const token = params.get('token');
   const [email, setEmail] = useState('');
   const [stage, setStage] = useState<'email' | 'inbox' | 'password' | 'done'>(
-    'email',
+    token ? 'password' : 'email',
   );
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [resent, setResent] = useState(false);
   const { recover } = useAccount();
-  const [params] = useSearchParams();
   const loginPath = `/acceso?continuar=${encodeURIComponent(params.get('continuar') || '')}`;
 
   function requestRecovery(event: FormEvent<HTMLFormElement>) {
@@ -62,7 +64,7 @@ export function Recovery() {
     event.preventDefault();
 
     const input = event.currentTarget.elements.namedItem(
-      'email',
+      token ? 'password' : 'email',
     ) as HTMLInputElement;
 
     if (!input.validity.valid) {
@@ -77,7 +79,30 @@ export function Recovery() {
 
     setResent(false);
 
-    setStage('inbox');
+    void sendLink(input.value, false);
+  }
+
+  async function sendLink(address: string, resend: boolean) {
+
+    setBusy(true);
+
+    setError('');
+
+    setResent(false);
+
+    try {
+      await forgotPassword(address);
+
+      setStage('inbox');
+
+      setResent(resend);
+    } catch (cause) {
+      setError(
+        cause instanceof Error ? cause.message : 'No se pudo enviar el correo.',
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function updatePassword(event: FormEvent<HTMLFormElement>) {
@@ -104,7 +129,17 @@ export function Recovery() {
     setBusy(true);
 
     try {
-      await recover(email, password);
+      if (!token) {
+        throw new Error('El enlace no es válido.');
+      }
+
+      await recover(token, password);
+
+      const clean = new URLSearchParams(params);
+
+      clean.delete('token');
+
+      setParams(clean, { replace: true });
 
       setStage('done');
     } catch (cause) {
@@ -147,7 +182,7 @@ export function Recovery() {
                 </small>
               )}
             </label>
-            <button className="btn" type="submit">
+            <button className="btn" type="submit" disabled={busy}>
               Enviar enlace <img src="/img/home-figma/arrow-white.svg" alt="" />
             </button>
           </form>
@@ -159,37 +194,33 @@ export function Recovery() {
       {stage === 'inbox' && (
         <>
           <h1>Revisa tu correo</h1>
-          <p>El enlace de restablecimiento llegaría a {email}.</p>
           <p>
-            Estás en el modo de demostración. Continúa aquí para probar el
-            cambio de contraseña.
+            Si existe una cuenta asociada a {email}, recibirás un enlace para
+            restablecer tu contraseña.
           </p>
+          {error && <small role="alert">{error}</small>}
           <div className="access-inbox-actions">
             <small>¿No recibiste el correo?</small>
             <button
               className="btn"
               type="button"
-              onClick={() => setResent(true)}
+              disabled={busy}
+              onClick={() => sendLink(email, true)}
             >
               Reenviar correo{' '}
               <img src="/img/home-figma/arrow-white.svg" alt="" />
             </button>
-            {resent && (
-              <small role="status">
-                Reenvío simulado. Este modo no envía correos.
-              </small>
-            )}
+            {resent && <small role="status">Reenvío solicitado.</small>}
             <button
               className="text-link"
               type="button"
-              onClick={() => setStage('password')}
-            >
-              Abrir enlace de demostración
-            </button>
-            <button
-              className="text-link"
-              type="button"
-              onClick={() => setStage('email')}
+              disabled={busy}
+              onClick={() => {
+
+                setError('');
+
+                setStage('email');
+              }}
             >
               Usar otro correo
             </button>

@@ -1,5 +1,5 @@
 // API simulada con el mismo contrato que grupo-2-backend (NestJS), para trabajar sin PostgreSQL.
-// Replica `GET /products`, `GET /categories`, `GET /categories/:id`, `POST /auth/login`,
+// Replica `GET /products`, `GET /categories`, `GET /categories/:id`, `POST /auth/login/web`,
 // la administración de productos del productor (`/producers/:producerId/products`) y `GET /files/:id`,
 // incluyendo la paginación base 0 (page, size, sortBy, sortDirection) y los errores de NestJS.
 import { createServer } from 'node:http';
@@ -179,7 +179,7 @@ async function readJson(req) {
 
 const sessions = new Map();
 
-async function login(req) {
+async function login(req, res) {
   const body = await readJson(req);
   const errors = [];
 
@@ -207,12 +207,16 @@ async function login(req) {
 
   sessions.set(token, profile);
 
-  return { access_token: token, user: profile };
+  res.setHeader(
+    'Set-Cookie',
+    'access_token=' + token + '; Path=/; HttpOnly; SameSite=Lax',
+  );
+  return { user: profile };
 }
 
 // JwtAuthGuard + RolesGuard(PRODUCER): 401 sin token válido y 403 si la tienda no es del usuario.
 function authorizeProducer(req, producerId) {
-  const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
+  const token = sessionCookie(req);
   const user = token && sessions.get(token);
 
   if (!user) {
@@ -697,7 +701,14 @@ async function producerRoute(req, path, url) {
   return null;
 }
 
-async function route(req) {
+function sessionCookie(req) {
+  return req.headers.cookie
+    ?.split('; ')
+    .find((part) => part.startsWith('access_token='))
+    ?.slice('access_token='.length);
+}
+
+async function route(req, res) {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const path = url.pathname.replace(/\/+$/, '') || '/';
 
@@ -747,8 +758,16 @@ async function route(req) {
     return [200, findCategory(decodeURIComponent(category[1]))];
   }
 
-  if (req.method === 'POST' && path === '/auth/login') {
-    return [201, await login(req)];
+  if (req.method === 'POST' && path === '/auth/login/web') {
+    return [200, await login(req, res)];
+  }
+  if (req.method === 'POST' && path === '/auth/logout') {
+    sessions.delete(sessionCookie(req));
+    res.setHeader(
+      'Set-Cookie',
+      'access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax',
+    );
+    return [200, {}];
   }
 
   // FileResponseDto: la URL pública es relativa al backend (/public/...).
@@ -801,7 +820,7 @@ export function startApi(port = Number(process.env.API_PORT ?? 3100)) {
     }
 
     try {
-      const [status, body] = await route(req);
+      const [status, body] = await route(req, res);
 
       if (status === 204) {
         return void res.writeHead(204).end();
@@ -842,7 +861,7 @@ export function startApi(port = Number(process.env.API_PORT ?? 3100)) {
         'GET  /products?page=0&size=12&categoryId=6&sortBy=finalPrice&sortDirection=ASC',
       );
       console.log('GET  /categories?page=0&size=8');
-      console.log('POST /auth/login { email, password }');
+      console.log('POST /auth/login/web { email, password }');
 
       resolve(server);
     });

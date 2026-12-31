@@ -2,7 +2,7 @@ import type { ApiProduct, Page } from './client';
 /**
  * Administración de productos del portal de productores. Sigue el contrato de
  * grupo-2-backend (`/producers/{producerId}/products`, rol PRODUCER) y envía el JWT de la sesión.
- * Usa el mismo backend que la autenticación, porque el JWT lo emite ese backend en `POST /auth/login`.
+ * Usa el mismo backend que la autenticación, porque el JWT lo emite ese backend en `POST /auth/login/web`.
  */
 import { ApiError, getProductImageUrl, request } from './client';
 
@@ -79,17 +79,6 @@ export const maxImageBytes = 5 * 1024 * 1024;
 
 export const acceptedImageTypes = ['image/jpeg', 'image/png'];
 
-function authHeaders(): Record<string, string> {
-
-  const token = sessionStorage.getItem('eco-token');
-
-  if (!token) {
-    throw new ApiError('Tu sesión expiró. Vuelve a ingresar.', 401);
-  }
-
-  return { Authorization: 'Bearer ' + token };
-}
-
 function productPath(producerId: number, productId?: number) {
 
   return (
@@ -107,7 +96,6 @@ async function producerRequest<T>(path: string, init: RequestInit = {}) {
     return await request<T>(path, {
       cache: 'no-store',
       ...init,
-      headers: { ...authHeaders(), ...init.headers },
     });
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 401) {

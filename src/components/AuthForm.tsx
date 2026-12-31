@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { destinationFor, useAccount, passwordValid } from '../store/account';
 import { ApiError } from '../api/client';
-import { useCart } from '../store/cart';
+import { GoogleAccess } from './GoogleAccess';
 import { Modal } from './Modal';
 
 export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }: { destination?: string; guest?: boolean; }) {
@@ -14,8 +14,7 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
   const [registeredEmail, setRegisteredEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [provider, setProvider] = useState('');
-  const { login, register, socialLogin } = useAccount();
-  const notify = useCart((state) => state.notify);
+  const { login, register } = useAccount();
   const navigate = useNavigate();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -248,30 +247,14 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
           title={`Continuar con ${provider}`}
           onClose={() => setProvider('')}
         >
-          <p>
-            Este acceso es una demostración del prototipo. No se conectará con
-            tu cuenta real de {provider}.
-          </p>
-          <div className="modal-actions">
-            <button className="btn outline" onClick={() => setProvider('')}>
-              Cancelar
-            </button>
-            <button
-              className="btn"
-              onClick={() => {
-
-                socialLogin(provider);
-
-                setProvider('');
-
-                notify(`Accediste con la cuenta de prueba de ${provider}`);
-
-                navigate(destination);
-              }}
-            >
-              Usar cuenta de prueba
-            </button>
-          </div>
+          {import.meta.env.VITE_GOOGLE_CLIENT_ID ? (
+            <GoogleAccess destination={destination} />
+          ) : (
+            <p>
+              El acceso con Google aún no está disponible. Ingresa con tu correo
+              y contraseña.
+            </p>
+          )}
         </Modal>
       )}
     </>

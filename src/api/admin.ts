@@ -1,4 +1,4 @@
-import { ApiError, getAllProducts, getCategories, request } from './client';
+import { getAllProducts, getCategories, request } from './client';
 import type { Page } from './client';
 
 export type Producer = {
@@ -56,15 +56,8 @@ export type Purchase = {
 /** Transporte exclusivo del panel. La API valida el JWT y los permisos en cada operación. */
 async function authenticated<T>( path: string, signal?: AbortSignal, changes?: object, ) {
 
-  const token = sessionStorage.getItem('eco-token');
-
-  if (!token) {
-    throw new ApiError('Inicia sesión nuevamente.', 401);
-  }
-
   return request<T>(path, {
     signal,
-    headers: { Authorization: 'Bearer ' + token },
     ...(changes ? { method: 'PATCH', body: JSON.stringify(changes) } : {}),
   });
 }

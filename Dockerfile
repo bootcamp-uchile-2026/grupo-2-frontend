@@ -20,6 +20,7 @@ COPY public/ ./public/
 COPY server/index.mjs server/index.d.mts ./server/
 
 # Genera los archivos estáticos en dist/.
+ARG VITE_GOOGLE_CLIENT_ID
 RUN npm run build
 
 # Sirve el resultado con NGINX sin privilegios. La imagen final solo recibe el build.
