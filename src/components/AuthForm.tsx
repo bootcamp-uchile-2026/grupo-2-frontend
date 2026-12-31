@@ -1,3 +1,4 @@
+import { googleClientId } from '../googleConfig';
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -247,7 +248,7 @@ export function AuthForm({ destination = '/mi-cuenta/compras', guest = false, }:
           title={`Continuar con ${provider}`}
           onClose={() => setProvider('')}
         >
-          {import.meta.env.VITE_GOOGLE_CLIENT_ID ? (
+          {googleClientId ? (
             <GoogleAccess destination={destination} />
           ) : (
             <p>

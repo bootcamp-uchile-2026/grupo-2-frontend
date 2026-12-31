@@ -156,7 +156,10 @@ export function Home() {
           />
         </div>
         <div className="home-width home-hero-content">
-          <h1>Cuidemos el planeta una compra a la vez</h1>
+          <h1>
+            <span>Cuidemos el</span> <span>planeta una</span>{' '}
+            <span>compra a la vez</span>
+          </h1>
           <p>
             Productos naturales, hechos con dedicación por una cooperativa de 8
             productores locales.

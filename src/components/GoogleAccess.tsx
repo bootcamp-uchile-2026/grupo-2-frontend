@@ -1,3 +1,4 @@
+import { googleClientId } from '../googleConfig';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { destinationFor, useAccount } from '../store/account';
@@ -41,8 +42,6 @@ function loadGoogle() {
 
   return identity;
 }
-
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
 /** Google entrega la credencial al callback. Solo Oracle establece la sesión web. */
 export function GoogleAccess({ destination }: { destination: string }) {
