@@ -20,6 +20,7 @@ export function Header({ openCart }: { openCart: () => void }) {
     !user &&
     (accessHeader ||
       location.pathname === '/' ||
+      location.pathname.startsWith('/nuestros-productores') ||
       ['/carrito', '/checkout'].includes(location.pathname) ||
       /^\/productos(?:\/[^/]+){0,2}$/.test(location.pathname));
   const compactSearch = Boolean(user);
@@ -139,7 +140,7 @@ export function Header({ openCart }: { openCart: () => void }) {
               ))}
             </div>
           </div>
-          <Link to="/#emprendedores">Nuestros Productores</Link>
+          <Link to="/nuestros-productores">Nuestros Productores</Link>
           <Link to="/#huella-verde">¿Qué es tu Huella Verde?</Link>
           <Link to="/#blog">Blog</Link>
         </nav>

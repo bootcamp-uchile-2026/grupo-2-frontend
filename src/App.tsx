@@ -27,6 +27,8 @@ import './pages/Home.css';
 import './pages/Catalog.css';
 import './pages/Purchase.css';
 import './pages/Product.css';
+import { OurProducers } from './pages/OurProducers';
+import './pages/OurProducers.css';
 import { Favorites } from './pages/Favorites';
 import { ProducerLayout, ProducerPlaceholder } from './components/producer/ProducerLayout';
 import { ProductEditor } from './pages/producer/ProductEditor';
@@ -107,6 +109,10 @@ export function App() {
           </Route>
           <Route element={<Layout layer={layer} setLayer={setLayer} />}>
             <Route path="/" element={<Home />} />
+            <Route
+              path="/nuestros-productores/:producerId?"
+              element={<OurProducers />}
+            />
             <Route path="/buscar" element={<Search />} />
             <Route path="/favoritos" element={<Favorites />} />
             <Route path="/productos" element={<CatalogRoute />} />

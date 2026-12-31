@@ -30,13 +30,23 @@ export function Catalog() {
   const { category = '' } = useParams();
 
   // Reinicia los filtros al cambiar de categoría.
-  return <CatalogView key={category} category={category} />;
+  const [params] = useSearchParams();
+
+  return (
+    <CatalogView
+      key={category + ':' + params.get('productor')}
+      category={category}
+    />
+  );
 }
 
 function CatalogView({ category }: { category: string }) {
 
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const id = Number(params.get('productor'));
+  const producerId = Number.isSafeInteger(id) && id > 0 ? id : undefined;
+  const producerQuery = producerId ? '?productor=' + producerId : '';
   const [result, setResult] = useState<ProductDetail[] | null>(null);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
@@ -65,7 +75,10 @@ function CatalogView({ category }: { category: string }) {
 
     const controller = new AbortController();
 
-    getAllProducts({ categoryId, size, ...sortParams[sort] }, controller.signal)
+    getAllProducts(
+      { categoryId, producerId, size, ...sortParams[sort] },
+      controller.signal,
+    )
       .then(async (products) => {
 
         if (needsTags) {
@@ -128,7 +141,7 @@ function CatalogView({ category }: { category: string }) {
       });
 
     return () => controller.abort();
-  }, [categoryId, missing, sort, needsTags]);
+  }, [categoryId, producerId, missing, sort, needsTags]);
 
   function apply(next: Filters) {
 
@@ -241,7 +254,10 @@ function CatalogView({ category }: { category: string }) {
                 categories={categories}
                 draft={draft}
                 change={setDraft}
-                selectCategory={(slug) => navigate(slug ? '/productos/' + slug : '/productos')
+                selectCategory={(slug) => navigate(
+                    (slug ? '/productos/' + slug : '/productos') +
+                      producerQuery,
+                  )
                 }
                 apply={() => apply(draft)}
                 clear={() => {
@@ -250,7 +266,8 @@ function CatalogView({ category }: { category: string }) {
 
                   if (params.has('ofertas') || params.has('atributo')) {
                     navigate(
-                      category ? '/productos/' + category : '/productos',
+                      (category ? '/productos/' + category : '/productos') +
+                        producerQuery,
                       {
                         replace: true,
                       },

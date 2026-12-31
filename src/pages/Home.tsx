@@ -5,7 +5,6 @@ import type { ApiProduct } from '../api/client';
 import { BlogSection } from '../components/BlogSection';
 import { CatalogProductCard } from '../components/CatalogProductCard';
 import { Categories } from '../components/Categories';
-import { Entrepreneurs } from '../components/Entrepreneurs';
 import { Modal } from '../components/Modal';
 
 const artwork = '/img/home-figma/';
@@ -69,7 +68,7 @@ export function Home() {
   const [status, setStatus] = useState<'loading' | 'error' | 'ready'>(
     'loading',
   );
-  const [showProducers, setShowProducers] = useState(false);
+
   const [showPoints, setShowPoints] = useState(false);
 
   useEffect(() => {
@@ -204,19 +203,12 @@ export function Home() {
             <p>
               Conoce los emprendimientos locales que dan vida a Buen Origen.
             </p>
-            <button
-              className="home-button"
-              type="button"
-              aria-expanded={showProducers}
-              onClick={() => setShowProducers(!showProducers)}
-            >
+            <Link className="home-button" to="/nuestros-productores">
               Conoce a nuestros productores{' '}
               <img src={artwork + 'arrow-white.svg'} alt="" />
-            </button>
+            </Link>
           </div>
         </section>
-
-        {showProducers && <Entrepreneurs embedded />}
 
         <HomeShelf
           title="Todas las ofertas de Buen Origen en un solo lugar"

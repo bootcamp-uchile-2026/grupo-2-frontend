@@ -5,6 +5,7 @@ export function Footer() {
   const pathname = useLocation().pathname;
   const home =
     pathname === '/' ||
+    pathname.startsWith('/nuestros-productores') ||
     ['/carrito', '/checkout'].includes(pathname) ||
     /^\/productos(?:\/[^/]+){0,2}$/.test(pathname);
 
@@ -59,11 +60,7 @@ export function Footer() {
             <Link to="/#categorias">Categorías</Link>
           </li>
           <li>
-            <Link
-              to={home ? '/#emprendedores' : '/productos/ropa-y-accesorios'}
-            >
-              {home ? 'Nuestros Productores' : 'Nuestros Productos'}
-            </Link>
+            <Link to="/nuestros-productores">Nuestros Productores</Link>
           </li>
           <li>
             <Link to="/#huella-verde">¿Qué es tu Huella Verde?</Link>

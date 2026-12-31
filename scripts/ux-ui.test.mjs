@@ -1259,3 +1259,44 @@ test('Las etiquetas conservan los nombres de backend y los tonos de cada grupo',
   assert.match(html, /class="ethical".*Comercio justo/);
   assert.equal(renderToString(createElement(EcoTags, { tags: [] })), '');
 });
+
+test('Nuestros Productores separa los catálogos y permite encontrar un negocio en sus categorías secundarias', async () => {
+  const { groupProducers } = await server.ssrLoadModule(
+    '/src/api/publicProducers.ts',
+  );
+  const { ProducerDirectory } = await server.ssrLoadModule(
+    '/src/pages/OurProducers.tsx',
+  );
+  const profiles = groupProducers(
+    [
+      { id: 5, businessName: 'Huerto Vivo' },
+      { id: 6, businessName: 'Otro negocio' },
+      { id: 7, businessName: 'Sin productos' },
+    ],
+    [
+      { producerId: 5, categoryId: 3 },
+      { producerId: 6, categoryId: 1 },
+      { producerId: 5, categoryId: 2 },
+      { producerId: 5, categoryId: 3 },
+    ],
+  );
+  assert.deepEqual(
+    profiles.map((p) => p.id),
+    [6, 5, 7],
+  );
+  assert.deepEqual(profiles[1].categories, [3, 2]);
+  assert.deepEqual(
+    profiles[1].products.map((p) => p.producerId),
+    [5, 5, 5],
+  );
+  assert.equal(profiles[2].products.length, 0);
+  const html = render(
+    ProducerDirectory,
+    '/nuestros-productores?categoria=2',
+    '*',
+    { profiles },
+  );
+  assert.match(html, /Huerta Viva/);
+  assert.match(html, /href="\/nuestros-productores\/5\?categoria=2"/);
+  assert.doesNotMatch(html, /Otro negocio|Sin productos/);
+});
