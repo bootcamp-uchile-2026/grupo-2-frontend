@@ -126,6 +126,9 @@ function Inventory({ producerId }: { producerId: number }) {
     (location.state as { toast?: ToastMessage } | null)?.toast ?? null,
   );
 
+  // Conserva la distribución posterior al guardado aunque se cierre el aviso.
+  const [afterCreate] = useState(() => toast?.tone === 'success');
+
   const notify = useCallback(
     (tone: ToastMessage['tone'], text: string) => setToast({ tone, text, id: Date.now() }),
     [],
@@ -276,7 +279,7 @@ function Inventory({ producerId }: { producerId: number }) {
   }
 
   return (
-    <section className="product-list">
+    <section className="product-list" data-after-create={afterCreate}>
       <div className="product-list-actions">
         <Link
           className="producer-btn primary"

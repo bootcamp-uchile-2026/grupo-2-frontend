@@ -302,6 +302,15 @@ test('El store agrupa variantes, calcula totales y conserva el formato de eco-ca
   }
 });
 
+test('Decoración y Artesanías conserva la ruta y el icono de la categoría en singular', async () => {
+  const slug = categorySlug('Decoración y Artesanías');
+  assert.equal(slug, 'decoracion-y-artesania');
+  assert.equal(slug, categorySlug('Decoración y Artesanía'));
+  assert.ok(
+    (await readFile('public/img/home-figma/category-decor.svg')).length > 0,
+  );
+});
+
 test('Cada categoría del backend corresponde a una ruta y muestra solo sus productos', async () => {
   assert.deepEqual(
     apiCategories.map((category) => categorySlug(category.name)).sort(),

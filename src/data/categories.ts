@@ -58,6 +58,7 @@ export const categoryImages: Record<string, string> = {
 
 // Nombres del backend cuyo slug no coincide con las rutas existentes del frontend.
 const slugAliases: Record<string, string> = {
+  'decoracion-y-artesanias': 'decoracion-y-artesania',
   'huerto-y-jardin': 'huerto-y-jardineria',
 };
 

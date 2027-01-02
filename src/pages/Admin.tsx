@@ -64,7 +64,7 @@ function Dashboard() {
           </div>
         )}
       </Remote>
-      <small>Indicadores de pedidos del mes.</small>
+      <small className="sr-only">Indicadores de pedidos del mes.</small>
     </>
   );
 }

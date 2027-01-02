@@ -141,6 +141,7 @@
 
 .access-content .btn {
   background: #af5830;
+  box-shadow: 0 1px 2px #2b211814;
   border: 1px solid transparent;
   color: #fff;
 }
@@ -287,9 +288,11 @@
   min-height: 40px;
   margin-top: 8px;
   background: white;
-  border: 1px solid #dedede;
+  border: 1px solid transparent;
   color: #757575;
-  box-shadow: 0 1px 2px #00000014;
+  box-shadow:
+    0 0 0.5px #00000014,
+    0 1px 0.5px #0000002b;
   font-weight: 500;
 }
 .access-content .access-google:hover:not(:disabled) {
